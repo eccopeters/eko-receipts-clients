@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
+import { DEFAULT_COLOR, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
 
 // ---------- helpers ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -16,7 +17,11 @@ const loadDraft = () => { try { return JSON.parse(localStorage.getItem(KEY_DRAFT
 const saveDraft = () => { try { localStorage.setItem(KEY_DRAFT, JSON.stringify(doc)); } catch { /* storage full or blocked */ } };
 
 // Filled in from the server once the signed-in business is known.
-const DEFAULT_BIZ = { name: '', owner: '', title: '', phone: '', bank: '', acctName: '', acctNo: '', docPrefix: '' };
+const DEFAULT_BIZ = {
+  name: '', owner: '', title: '', phone: '', bank: '', acctName: '', acctNo: '', docPrefix: '',
+  brandColor: DEFAULT_COLOR, headingFont: 'montserrat', handFont: 'caveat', logoVersion: 0,
+  logo: '', // data: URL of the logo, loaded separately (syncLogo)
+};
 let biz = { ...DEFAULT_BIZ };
 let savedList = [];
 
@@ -109,6 +114,118 @@ const form = $('#form');
 const FIELDS = ['number', 'date', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
 const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix'];
 
+// ---------- brand ----------
+const BRAND_FIELDS = ['brandColor', 'headingFont', 'handFont'];
+const SWATCHES = [
+  ['#FF751F', 'Eko orange'], ['#E63946', 'Red'], ['#D81B60', 'Pink'], ['#7B2CBF', 'Purple'], ['#3A56D4', 'Blue'],
+  ['#0E7C86', 'Teal'], ['#2A9D4B', 'Green'], ['#F4B400', 'Yellow'], ['#1F140D', 'Espresso'],
+];
+const brandFonts = () => ensureFonts(brandFaces(brandOf(biz)));
+
+$('[name="br_headingFont"]').innerHTML = Object.entries(HEADING_FONTS).map(([k, f]) => `<option value="${k}">${esc(f.label)}</option>`).join('');
+$('[name="br_handFont"]').innerHTML = Object.entries(HAND_FONTS).map(([k, f]) => `<option value="${k}">${esc(f.label)}</option>`).join('');
+$('#swatches').innerHTML = SWATCHES.map(([c, n]) => `<button type="button" class="swatch" data-action="swatch" data-color="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="false"></button>`).join('');
+
+function fillBrand() {
+  const color = normalizeColor(biz.brandColor) || DEFAULT_COLOR;
+  form.elements.br_color.value = color.toLowerCase();
+  if (document.activeElement !== form.elements.br_colorHex) {
+    form.elements.br_colorHex.value = color;
+    form.elements.br_colorHex.removeAttribute('aria-invalid');
+  }
+  form.elements.br_headingFont.value = HEADING_FONTS[biz.headingFont] ? biz.headingFont : 'montserrat';
+  form.elements.br_handFont.value = HAND_FONTS[biz.handFont] ? biz.handFont : 'caveat';
+  $$('#swatches .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === color)));
+  renderLogoUi();
+}
+
+function brandChanged() {
+  fillBrand();
+  renderPreview();
+  brandFonts().then(() => renderPreview());
+  queueBizSave();
+}
+
+function setBrandColor(c) {
+  const color = normalizeColor(c);
+  if (!color) return;
+  biz.brandColor = color;
+  brandChanged();
+}
+
+/** Handles input in the brand card. */
+function brandInput(t) {
+  if (t.name === 'br_color') setBrandColor(t.value);
+  else if (t.name === 'br_colorHex') {
+    const color = normalizeColor(t.value);
+    t.setAttribute('aria-invalid', String(!color && t.value.trim() !== ''));
+    if (color && color !== biz.brandColor) setBrandColor(color);
+  } else if (t.name === 'br_headingFont' || t.name === 'br_handFont') {
+    biz[t.name === 'br_headingFont' ? 'headingFont' : 'handFont'] = t.value;
+    brandChanged();
+  }
+}
+form.elements.br_colorHex.addEventListener('blur', () => fillBrand());
+
+function renderLogoUi() {
+  const box = $('#logo-preview');
+  box.innerHTML = biz.logo ? `<img src="${esc(biz.logo)}" alt="Your logo">` : `<span>${biz.logoVersion ? 'Loading…' : 'No logo yet'}</span>`;
+  $('#logo-remove').hidden = !biz.logoVersion;
+}
+
+// Loads the logo the server has, once per version, as a data: URL.
+let logoShown = 0;
+let logoLoading = null;
+async function syncLogo() {
+  const v = biz.logoVersion || 0;
+  if (v === logoShown || logoLoading === v) return;
+  if (!v) { biz.logo = ''; logoShown = 0; renderLogoUi(); renderPreview(); return; }
+  logoLoading = v;
+  renderLogoUi();
+  try {
+    const url = await api.logoDataUrl(v);
+    if ((biz.logoVersion || 0) !== v) return; // a newer logo arrived meanwhile
+    biz.logo = url; logoShown = v;
+  } catch (e) {
+    status('Could not load your logo: ' + e.message);
+  } finally {
+    if (logoLoading === v) logoLoading = null;
+  }
+  renderLogoUi(); renderPreview();
+}
+
+$('#logo-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const hint = $('#brand-hint');
+  if (file.size > 512 * 1024) { hint.textContent = 'That file is bigger than 512 KB. Try a smaller image.'; return; }
+  const btn = e.target.closest('.file-btn');
+  btn.classList.add('busy');
+  hint.textContent = 'Uploading…';
+  try {
+    const saved = await api.uploadLogo(file);
+    biz = { ...biz, logoVersion: saved.logoVersion };
+    await syncLogo();
+    hint.textContent = 'Logo saved. It is on every document now.';
+  } catch (err) {
+    hint.textContent = 'Logo not saved: ' + err.message;
+  } finally {
+    btn.classList.remove('busy');
+  }
+});
+
+async function removeLogo() {
+  if (!confirm('Remove your logo from every document?')) return;
+  try {
+    const saved = await api.deleteLogo();
+    biz = { ...biz, logoVersion: saved.logoVersion };
+    await syncLogo();
+    $('#brand-hint').textContent = 'Logo removed. Documents show your business name instead.';
+    $('#logo-file').focus();
+  } catch (e) { $('#brand-hint').textContent = 'Not removed: ' + e.message; }
+}
+
 function fillForm() {
   $$('input[name="type"]').forEach((r) => { r.checked = r.value === doc.type; });
   $$('input[name="layout"]').forEach((r) => { r.checked = r.value === doc.layout; });
@@ -120,7 +237,7 @@ function fillForm() {
   applyVisibility();
   renderPreview();
 }
-function fillBiz() { BIZ_FIELDS.forEach((f) => { form.elements['b_' + f].value = biz[f] ?? ''; }); }
+function fillBiz() { BIZ_FIELDS.forEach((f) => { form.elements['b_' + f].value = biz[f] ?? ''; }); fillBrand(); }
 function applyVisibility() {
   $$('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== doc.type; });
   $('.note-fields').classList.toggle('on', !!doc.noteShow);
@@ -154,14 +271,17 @@ function queueBizSave() {
   clearTimeout(bizTimer);
   bizTimer = setTimeout(async () => {
     // An empty prefix isn't sent, so the server keeps the current one while it's being retyped.
-    const payload = { ...biz, docPrefix: (biz.docPrefix || '').trim() || undefined };
+    const payload = Object.fromEntries([...BIZ_FIELDS, ...BRAND_FIELDS].map((f) => [f, biz[f]]));
+    payload.docPrefix = (biz.docPrefix || '').trim() || undefined;
     try {
       const saved = await api.saveSettings(payload);
       biz = { ...biz, ...saved };
+      syncLogo();
       if (document.activeElement !== form.elements.b_docPrefix) form.elements.b_docPrefix.value = saved.docPrefix;
       $('#biz-hint').textContent = 'Saved on the server and used on every document.';
+      $('#brand-hint').textContent = 'Saved. Used on every document.';
     }
-    catch (e) { $('#biz-hint').textContent = 'Not saved: ' + e.message; }
+    catch (e) { $('#biz-hint').textContent = $('#brand-hint').textContent = 'Not saved: ' + e.message; }
   }, 700);
 }
 
@@ -179,6 +299,7 @@ form.addEventListener('input', (e) => {
   if (t.name === 'tilt') doc.tilt = t.checked;
   else if (t.name === 'noteShow') { doc.noteShow = t.checked; applyVisibility(); }
   else if (t.name && t.name.startsWith('b_')) { biz[t.name.slice(2)] = t.value; queueBizSave(); }
+  else if (t.name && t.name.startsWith('br_')) { brandInput(t); return; }
   else if (FIELDS.includes(t.name)) {
     doc[t.name] = t.value;
     if (t.name === 'currency') renderItems();
@@ -276,7 +397,7 @@ function duplicate() {
 const fileBase = () => `${doc.number || 'document'}${doc.clientName ? ' ' + doc.clientName : ''}`.replace(/[^\w\- ]+/g, '').trim();
 
 async function fontsReadyForExport() {
-  const ok = await ensureFonts();
+  const ok = await brandFonts();
   $('#font-warn').hidden = ok;
   return ok || confirm("The brand fonts haven't loaded, so this export would use plain fonts. Export anyway?");
 }
@@ -363,7 +484,7 @@ $('#import-json').addEventListener('change', async (e) => {
     const r = await api.importAll(payload);
     status(`Imported: ${r.created} new, ${r.updated} updated${r.skipped ? `, ${r.skipped} skipped` : ''}.`);
     if (r.problems && r.problems.length) console.warn('Import problems:', r.problems);
-    biz = { ...biz, ...(await api.getSettings()) }; fillBiz(); renderPreview(); refreshSaved();
+    biz = { ...biz, ...(await api.getSettings()) }; fillBiz(); renderPreview(); syncLogo(); refreshSaved();
   } catch (err) { status(err instanceof SyntaxError ? 'That file is not a valid backup.' : err.message); }
   e.target.value = '';
 });
@@ -386,7 +507,9 @@ document.addEventListener('click', (e) => {
   else if (act === 'export-json') exportJson();
   else if (act === 'sign-out') signOut();
   else if (act === 'resend-verification') resendVerification(a);
-  else if (act === 'retry-fonts') { status('Loading fonts…'); ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); status(ok ? 'Brand fonts loaded.' : 'Fonts still not loading.'); }); }
+  else if (act === 'remove-logo') removeLogo();
+  else if (act === 'swatch') setBrandColor(a.dataset.color);
+  else if (act === 'retry-fonts') { status('Loading fonts…'); brandFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); status(ok ? 'Brand fonts loaded.' : 'Fonts still not loading.'); }); }
 });
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDoc(); }
@@ -425,8 +548,11 @@ async function start() {
 
   window.EkoStudio = { calc: () => calc(doc), get doc() { return doc; } };
   fillForm();
-  ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
-  api.getSettings().then((s) => { biz = { ...biz, ...s }; fillBiz(); renderPreview(); }).catch((e) => status(e.message));
+  brandFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
+  api.getSettings().then((s) => {
+    biz = { ...biz, ...s }; fillBiz(); renderPreview(); syncLogo();
+    brandFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
+  }).catch((e) => status(e.message));
   fillNumber();
   refreshSaved();
 }

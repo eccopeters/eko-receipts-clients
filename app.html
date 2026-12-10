@@ -109,6 +109,36 @@
           <label>Footer terms (A4 page)<textarea name="terms" rows="2"></textarea></label>
         </fieldset>
 
+        <details class="card brand-card" id="brand-card">
+          <summary>Brand: logo, colour &amp; fonts</summary>
+          <div class="logo-row">
+            <div class="logo-preview" id="logo-preview"><span>No logo yet</span></div>
+            <div class="logo-actions">
+              <div class="logo-buttons">
+                <label class="btn small file-btn">Upload logo<input type="file" id="logo-file" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+                <button type="button" class="btn ghost small" data-action="remove-logo" id="logo-remove" hidden>Remove</button>
+              </div>
+              <p class="hint">PNG, JPEG, WebP or SVG, up to 512 KB. A see-through background looks best.</p>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field-group">
+              <span class="field-label" id="brand-color-label">Brand colour</span>
+              <div class="color-field">
+                <input type="color" name="br_color" aria-labelledby="brand-color-label">
+                <input name="br_colorHex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Brand colour as a hex code" placeholder="#FF751F">
+              </div>
+            </div>
+            <div class="field-group">
+              <span class="field-label">Quick picks</span>
+              <div class="swatches" id="swatches"></div>
+            </div>
+            <label>Heading font<select name="br_headingFont"></select></label>
+            <label>Handwriting<select name="br_handFont"></select></label>
+          </div>
+          <p class="hint" id="brand-hint">Used on every document. Text on very light or very dark colours switches to stay readable.</p>
+        </details>
+
         <details class="card business">
           <summary>Business &amp; bank details</summary>
           <div class="grid2">

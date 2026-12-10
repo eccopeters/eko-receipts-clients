@@ -19,7 +19,7 @@ const sample = {
   paidNow: 700000, paidBefore: 0, method: 'Bank transfer', reference: '',
   noteShow: false, noteBadge: '', noteText: '', terms: '',
 };
-const biz = { name: 'Eko Studios', owner: 'Eko Studios', title: '', phone: '0800 000 0000', bank: 'Your bank', acctName: 'Your business', acctNo: '0000000000' };
+const biz = { name: 'Eko Studios', owner: 'Eko Studios', title: '', phone: '0800 000 0000', bank: 'Your bank', acctName: 'Your business', acctNo: '0000000000', logo: '/assets/eko-horizontal-orange.svg' };
 
 const el = document.getElementById('sample');
 el.innerHTML = renderSlip(sample, calc(sample), biz);

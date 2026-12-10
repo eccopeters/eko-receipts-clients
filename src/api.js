@@ -6,9 +6,12 @@ export function loginUrl() {
   return '/login' + (next && next !== '/login' ? '?next=' + encodeURIComponent(next) : '');
 }
 
-async function request(method, path, body, { redirectOn401 = true } = {}) {
+async function request(method, path, body, { redirectOn401 = true, contentType } = {}) {
   const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
-  if (body !== undefined) {
+  if (contentType) { // a raw body, e.g. an image file
+    opts.headers['Content-Type'] = contentType;
+    opts.body = body;
+  } else if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
@@ -45,6 +48,20 @@ export const api = {
   resetPassword: (token, password) => request('POST', '/auth/reset', { token, password }, { redirectOn401: false }),
   getSettings: () => request('GET', '/settings'),
   saveSettings: (s) => request('PUT', '/settings', s),
+  uploadLogo: (file) => request('PUT', '/brand/logo', file, { contentType: file.type || 'application/octet-stream' }),
+  deleteLogo: () => request('DELETE', '/brand/logo'),
+  /** The logo as a data: URL, so previews and PNG exports never need another request. */
+  logoDataUrl: async (version) => {
+    const res = await fetch(`/api/brand/logo?v=${encodeURIComponent(version)}`, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`Server error (${res.status}).`);
+    const blob = await res.blob();
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error('Could not read the logo.'));
+      r.readAsDataURL(blob);
+    });
+  },
   listDocuments: (params = {}) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
     return request('GET', '/documents' + (q.toString() ? '?' + q : ''));
