@@ -11,32 +11,47 @@ import '@fontsource/jetbrains-mono/800.css';
 import '@fontsource/caveat/600.css';
 import '@fontsource/caveat/700.css';
 import '@fontsource/shrikhand/400.css';
+// Heading and handwriting fonts a business can pick (brand.js).
+import '@fontsource/fraunces/600.css';
+import '@fontsource/fraunces/800.css';
+import '@fontsource/fraunces/900.css';
+import '@fontsource/fraunces/800-italic.css';
+import '@fontsource/fraunces/900-italic.css';
+import '@fontsource/archivo/600.css';
+import '@fontsource/archivo/800.css';
+import '@fontsource/archivo/900.css';
+import '@fontsource/archivo/800-italic.css';
+import '@fontsource/archivo/900-italic.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/kalam/700.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 
+// Faces every document uses whatever its brand; brand.js adds the brand's own.
 export const FONT_FACES = [
-  '700 30px Caveat',
   '400 16px "JetBrains Mono"', '700 16px "JetBrains Mono"', '800 16px "JetBrains Mono"',
-  '600 16px Montserrat', '800 16px Montserrat', '900 16px Montserrat', 'italic 800 16px Montserrat', 'italic 900 16px Montserrat',
-  '400 40px Shrikhand',
 ];
 
-let pending = null;
+const loads = new Map();
 export let fontsOk = false;
 
-/** Loads every brand font face; resolves true only if all of them really loaded. */
-export function ensureFonts(timeoutMs = 8000) {
-  if (pending) return pending;
-  pending = (async () => {
+/** Loads the given font faces (plus the base ones); resolves true only if all of them really loaded. */
+export function ensureFonts(extra = [], timeoutMs = 8000) {
+  const faces = [...new Set([...FONT_FACES, ...extra])];
+  const key = faces.join('|');
+  if (loads.has(key)) return loads.get(key);
+  const p = (async () => {
     if (!document.fonts || !document.fonts.load) { fontsOk = true; return true; }
     const timeout = new Promise((res) => setTimeout(() => res('timeout'), timeoutMs));
-    const loads = Promise.all(FONT_FACES.map((f) => document.fonts.load(f, 'Aa₦0').catch(() => [])));
-    const result = await Promise.race([loads, timeout]);
-    fontsOk = Array.isArray(result) && result.every((faces) => faces.length > 0 && faces.every((ff) => ff.status === 'loaded'));
-    if (!fontsOk) pending = null; // allow a retry
+    const all = Promise.all(faces.map((f) => document.fonts.load(f, 'Aa₦0').catch(() => [])));
+    const result = await Promise.race([all, timeout]);
+    fontsOk = Array.isArray(result) && result.every((ff) => ff.length > 0 && ff.every((x) => x.status === 'loaded'));
+    if (!fontsOk) loads.delete(key); // allow a retry
     return fontsOk;
   })();
-  return pending;
+  loads.set(key, p);
+  return p;
 }
