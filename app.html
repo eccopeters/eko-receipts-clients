@@ -75,6 +75,16 @@
           </div>
           <p class="seg-cap" id="tpl-cap">Template</p>
           <div class="tpl-picks" id="tpl-picks" role="radiogroup" aria-labelledby="tpl-cap"></div>
+          <section class="stk-panel" id="stk-panel" aria-labelledby="stk-cap">
+            <div class="stk-top"><p class="seg-cap" id="stk-cap">Stickers</p><span class="stk-count" data-stk-count></span><button type="button" class="link-btn" data-stk-clear hidden>Remove all</button></div>
+            <p class="hint">Tap one to add it, or drag it onto the preview. Then drag it into place.</p>
+            <div class="stk-tabs" role="tablist">
+              <button type="button" role="tab" data-stk-group="icons" aria-selected="true">Icons</button>
+              <button type="button" role="tab" data-stk-group="words" aria-selected="false">Seals &amp; labels</button>
+            </div>
+            <div class="stk-palette doc" data-stk-palette></div>
+            <div class="stk-edit" data-stk-edit hidden></div>
+          </section>
           <div class="grid2">
             <label>Number<input name="number" required></label>
             <label>Date<input name="date" type="date" required></label>

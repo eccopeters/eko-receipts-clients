@@ -598,4 +598,176 @@ function airmail(d, c, biz) {
   </div>`;
 }
 
-export const DESIGNS = { block, midnight, till, ticket, 'ink-engraving': inkEngraving, riso, swiss, ledger, bento, terminal, kraft, airmail };
+// =====================================================================
+// 13. Receipt printer (slip): the document printing out of a machine slot
+//     over a tiled wall in the brand colours, with tick boxes for how it
+//     was paid and tape labels underneath.
+// =====================================================================
+function printerTeeth(w, step = 18, depth = 12) {
+  let p = `0 0, ${w}px 0`;
+  for (let x = w; x > 0; x -= step) p += `, ${x}px calc(100% - ${depth}px), ${Math.max(0, x - step / 2)}px 100%`;
+  return `polygon(${p}, 0 calc(100% - ${depth}px))`;
+}
+function printer(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const t1 = mix(b.colors.brand, '#FFFFFF', 0.72), t2 = mix(b.colors.brand, '#FFFFFF', 0.55), tInk = b.colors.burnt;
+  const tiles = Array.from({ length: 150 }, (_, i) => `<div class="pr-tile" style="background:${i % 3 ? t1 : t2}"><span>${up(p.name)}</span><i></i><i></i><i></i></div>`).join('');
+  const m = String(d.method || '').toLowerCase();
+  const opt = (label, on) => `<span class="pr-opt${on ? ' on' : ''}"><span class="pr-box">${on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l6 7L22 2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>${label}</span>`;
+  const cash = /cash/.test(m), card = /card|pos/.test(m), transfer = /transfer|bank/.test(m);
+  const other = !cash && !card && !transfer && m ? up(esc(d.method)) : 'TRANSFER';
+  const rows = p.lines.map((l) => `<div class="pr-row"><span>${up(l.desc || '&nbsp;')}</span><span>${l.qty}</span><span>${l.amount}</span></div>`).join('');
+  const closing = p.terms && p.terms.length <= 70 ? up(p.terms) : 'THANK YOU!';
+  const tags = [`NO. ${p.number}`, up(p.date), p.client ? up(p.isInv ? 'FOR ' : 'FROM ') + up(p.client) : '', p.isInv ? `DUE ${up(p.due || 'ON RECEIPT')}` : up(p.st.stamp), p.phone ? 'TEL ' + p.phone : '', up(p.name)]
+    .filter(Boolean).slice(0, 6);
+  return `<div class="doc dz dz-printer" style="${docStyle(b)};--t-ink:${tInk}">
+    <div class="pr-wall" aria-hidden="true"><div class="pr-tiles">${tiles}</div></div>
+    <div class="pr-machine" aria-hidden="true"><div class="pr-slit"></div></div>
+    <div class="pr-paper" style="clip-path:${printerTeeth(540)}">
+      <h1 class="pr-title">${up(p.title)}</h1>
+      <div class="pr-by">${up(p.name)}${p.owner ? ' BY ' + up(p.owner) : ''}</div>
+      <div class="pr-for">${p.forLine ? up(p.forLine) : (p.isInv ? 'BILL TO ' : 'RECEIVED FROM ') + up(p.client || '—')}</div>
+      ${p.forLine ? `<div class="pr-meta">${p.isInv ? 'BILL TO' : 'FROM'} ${up(p.client || '—')} · ${up(p.date)}</div>` : `<div class="pr-meta">${up(p.date)} · NO. ${p.number}</div>`}
+      <div class="pr-row pr-head"><span>ITEM</span><span>QTY</span><span>AMOUNT</span></div>
+      ${rows}
+      <div class="pr-sums">${p.sums.map(([k, v]) => `<div><span>${up(k)}</span><span>${v}</span></div>`).join('')}
+        <div class="pr-total"><span>${p.st.band}</span><span>${p.total}</span></div>
+        ${p.after.map(([k, v]) => `<div><span>${up(k)}</span><span>${v}</span></div>`).join('')}</div>
+      <div class="pr-opts">${opt('CASH', cash)}${opt('CARD', card)}${opt(other, transfer || (!cash && !card && !!m))}</div>
+      ${p.isInv && p.pay.length ? `<div class="pr-pay">${p.pay.map(([k, v]) => `${up(k)}: <b>${v}</b>`).join(' · ')}</div>` : ''}
+      ${p.note ? `<div class="pr-pay">${p.note.badge ? `<b>${up(p.note.badge)}</b> ` : ''}${p.note.text}</div>` : ''}
+      <div class="pr-close">${closing}</div>
+    </div>
+    <div class="pr-tags">${tags.map((t, i) => `<span class="pr-tag" style="transform:rotate(${[-2, 1.5, -1, 2, -1.5, 1][i]}deg)">${t}</span>`).join('')}</div>
+  </div>`;
+}
+
+// =====================================================================
+// 14. Gift box (slip): a card on wrapping paper, the title on a satin
+//     ribbon with a bow, and a gift tag for the client.
+// =====================================================================
+function bow(color, dark) {
+  return `<svg class="gb-bow" viewBox="0 0 220 130" width="220" height="130" aria-hidden="true">
+    <path d="M110 66 C84 96 66 120 52 128 L70 92 L44 98 C70 84 92 72 110 66Z" fill="${dark}"/>
+    <path d="M110 66 C136 96 154 120 168 128 L150 92 L176 98 C150 84 128 72 110 66Z" fill="${dark}"/>
+    <path d="M110 64 C76 22 20 10 18 44 C16 76 70 76 110 64Z" fill="${color}"/>
+    <path d="M110 64 C144 22 200 10 202 44 C204 76 150 76 110 64Z" fill="${color}"/>
+    <path d="M110 64 C82 40 44 30 36 46" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+    <path d="M110 64 C138 40 176 30 184 46" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+    <rect x="94" y="48" width="32" height="34" rx="10" fill="${dark}"/><rect x="99" y="52" width="22" height="10" rx="5" fill="#FFFFFF" opacity=".25"/></svg>`;
+}
+function giftbox(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const rib = b.colors.brand, ribDark = mix(b.colors.brand, '#000000', 0.25);
+  const wrap = mix(b.colors.brand, '#FFFFFF', 0.82), dots = mix(b.colors.brand, '#FFFFFF', 0.55);
+  const items = p.lines.map((l) => `<li><span class="gb-gift" aria-hidden="true">✦</span><span class="gb-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? `<small>${l.qty} × ${l.rate}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-giftbox" style="${docStyle(b)};--rib:${rib};--rib-on:${b.colors.on};--wrap:${wrap};--dots:${dots}">
+    <div class="gb-card">
+      <div class="gb-ribbon" aria-hidden="true"></div>
+      <div class="gb-vrib" aria-hidden="true"></div>
+      <div class="gb-bowwrap">${bow(rib, ribDark)}</div>
+      <div class="gb-body">
+        <h1 class="gb-title">${p.title}</h1>
+        <div class="gb-brand">${b.logo ? logoHtml(b, 44, { maxWidth: 220 }) : `<div class="gb-name">${p.name}</div>`}
+          <div class="gb-from">${p.isInv ? 'With best wishes from' : 'A little thank-you from'} ${p.name}</div></div>
+        <div class="gb-tagrow">
+          <div class="gb-tag"><span class="gb-k">${p.isInv ? 'To' : 'For'}</span><div class="gb-hand">${p.client || '&nbsp;'}</div>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+          <div class="gb-meta"><div><span>No.</span>${p.number}</div><div><span>Date</span>${p.date}</div><div><span>${p.isInv ? 'Due' : 'Paid by'}</span>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</div></div>
+        </div>
+        <ul class="gb-items">${items}</ul>
+        <div class="gb-sums">${sumsHtml(p.sums)}<div class="gb-total"><span>${p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</span><span>${p.total}</span></div>${sumsHtml(p.after)}</div>
+        ${noteHtml(p, 'gb-note')}
+        <div class="gb-foot">
+          <div class="gb-pay"><span class="gb-k">${p.isInv ? 'Pay to' : 'Payment'}</span>${p.pay.map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('')}</div>
+          <div class="gb-sign"><div class="gb-hand gb-sig">${p.owner || p.name}</div><div class="gb-stamp">${p.st.stamp}</div></div>
+        </div>
+        ${p.terms ? `<div class="gb-terms">${p.terms}</div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// 15. Newspaper (A4): a front page. The masthead is the business, the
+//     headline is the payment, the items are the market prices.
+// =====================================================================
+function newspaper(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const dated = p.due && !/^on receipt$/i.test(String(d.due).trim()); // a real date, not "On receipt"
+  const head = p.isInv ? (dated ? `Payment due ${p.due}` : 'Payment due on receipt') : p.st.stamp === 'PAID' ? 'Paid in full' : `${p.c.pct}% paid`;
+  const deck = p.isInv
+    ? `${p.name} bills ${p.client || 'a valued client'}${p.forLine ? ` for ${p.forLine}` : ''}`
+    : `${p.client || 'A valued client'} settles up with ${p.name}${p.forLine ? `: ${p.forLine}` : ''}`;
+  const lead = p.isInv
+    ? `${up(p.name)} DESK — An invoice for <b>${p.total}</b> (${p.words.toLowerCase()}) was issued on ${p.date} to ${p.client || 'the client'}${p.forLine ? `, covering ${p.forLine}` : ''}. Payment is expected ${dated ? 'by ' + p.due : 'on receipt'}, by bank transfer, with the invoice number as the transfer note.`
+    : `${up(p.name)} DESK — ${p.client || 'The client'} paid <b>${p.total}</b> (${p.words.toLowerCase()}) on ${p.date}${p.forLine ? `, for ${p.forLine}` : ''}, by ${esc(d.method || 'payment').toLowerCase()}.${p.c.balance ? ` A balance of ${fmt(p.c.balance, p.cur)} remains.` : ' The account is settled in full.'}`;
+  const first = lead.slice(0, 1), rest = lead.slice(1);
+  const rows = p.lines.map((l) => `<tr><td>${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-newspaper" style="${docStyle(b)}">
+    <div class="np-top"><span>${p.title} edition</span><span>No. ${p.number}</span><span>${p.date}</span></div>
+    <div class="np-mast">${b.logo ? `<div class="np-logo">${logoHtml(b, 54, { maxWidth: 260 })}</div>` : ''}<div class="np-name">${p.name}</div></div>
+    <div class="np-strip"><span>${[p.owner, p.role].filter(Boolean).join(', ') || 'Est. for you'}</span><span>${p.phone || 'Official ' + p.title.toLowerCase()}</span><span>Price: ${p.total}</span></div>
+    <div class="np-kicker">${p.isInv ? 'Invoice' : 'Receipt'} · ${p.st.stamp}</div>
+    <h1 class="np-head">${head}</h1>
+    <div class="np-deck">${deck}</div>
+    <div class="np-cols">
+      <div class="np-col np-lead"><p><span class="np-drop">${first}</span>${rest}</p>${p.note ? `<p><b>${p.note.badge || 'Note'}:</b> ${p.note.text}</p>` : ''}<p class="np-terms">${p.terms || 'Thank you for your business.'}</p></div>
+      <div class="np-col">
+        <div class="np-sec">Market prices</div>
+        <table class="np-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="np-sums">${sumsHtml(p.sums)}<div class="np-total"><span>${p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</span><span>${p.total}</span></div>${sumsHtml(p.after)}</div>
+      </div>
+      <div class="np-col">
+        <figure class="np-photo"><div class="np-pic">${markHtml(b, 78)}</div><figcaption>${p.name}, ${p.isInv ? 'awaiting payment' : 'with thanks'}.</figcaption></figure>
+        <div class="np-ad"><div class="np-adh">${p.isInv ? 'How to pay' : 'Paid by'}</div>${p.pay.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="np-foot"><span>${p.name}</span><span class="np-sig">${p.owner || p.name}</span><span>Page 1</span></div>
+  </div>`;
+}
+
+// =====================================================================
+// 16. Blueprint (A4): white lines on a blue grid, the items drawn as a
+//     schedule, a dimensioned total and an engineer's title block.
+// =====================================================================
+function blueprint(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const bg = mix(b.colors.brand, '#123A78', 0.8);
+  const acc = onDark(b.colors.brand, bg);
+  const rows = p.lines.map((l) => `<tr><td>${String(l.n).padStart(2, '0')}</td><td class="bp-d">${up(l.desc || '&nbsp;')}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const house = `<svg class="bp-draw" viewBox="0 0 260 200" width="260" height="200" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="1.6">
+    <path d="M30 170 L30 90 L130 30 L230 90 L230 170 Z"/><path d="M30 90 L230 90" stroke-dasharray="5 4" opacity=".6"/>
+    <rect x="58" y="112" width="44" height="58"/><rect x="150" y="108" width="52" height="34"/><path d="M176 108 V142 M150 125 H202" opacity=".7"/>
+    <path d="M10 186 H250 M10 180 V192 M250 180 V192" opacity=".8"/><circle cx="130" cy="62" r="10" opacity=".8"/>
+    <path d="M244 30 V170 M238 30 H250 M238 170 H250" opacity=".8"/></svg>`;
+  return `<div class="doc dz dz-blueprint" style="${docStyle(b)};--bp:${bg};--acc:${acc}">
+    <div class="bp-frame">
+      <div class="bp-top">
+        <div><div class="bp-k">Drawing</div><h1>${up(p.title)}</h1><div class="bp-sub">${p.forLine ? up(p.forLine) : (p.isInv ? 'ISSUED FOR PAYMENT' : 'AS PAID')}</div></div>
+        ${house}
+      </div>
+      <div class="bp-row2">
+        <div class="bp-box"><div class="bp-k">${p.isInv ? 'Client' : 'Received from'}</div><div class="bp-v">${up(p.client || '—')}</div></div>
+        <div class="bp-box"><div class="bp-k">${p.isInv ? 'Due' : 'Paid by'}</div><div class="bp-v">${p.isInv ? up(p.due || 'On receipt') : up(esc(d.method || 'Payment'))}</div></div>
+        <div class="bp-box"><div class="bp-k">Status</div><div class="bp-v bp-acc">${p.st.stamp}</div></div>
+      </div>
+      <div class="bp-k bp-sched">Schedule of items</div>
+      <table class="bp-items"><thead><tr><th scope="col">Ref</th><th scope="col" class="bp-d">Description</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="bp-sums">${sumsHtml(p.sums)}${sumsHtml(p.after)}</div>
+      <div class="bp-dim"><span class="bp-k">${p.st.band}</span><div class="bp-line"><i></i><b>${p.total}</b><i></i></div></div>
+      ${p.note ? `<div class="bp-note">NOTE: ${p.note.badge ? p.note.badge + ' ' : ''}${p.note.text}</div>` : ''}
+      <div class="bp-bottom">
+        <div class="bp-notes"><div class="bp-k">General notes</div>
+          <ol>${p.pay.map(([k, v]) => `<li>${up(k)}: ${v}</li>`).join('')}${p.terms ? `<li>${p.terms}</li>` : ''}</ol></div>
+        <table class="bp-title">
+          <tr><td colspan="2" class="bp-tname">${b.logo ? logoHtml(b, 34, { chip: true, maxWidth: 180 }) : up(p.name)}</td></tr>
+          <tr><td><span>Drawn by</span>${up(p.owner || p.name)}</td><td><span>Date</span>${up(p.date)}</td></tr>
+          <tr><td><span>Doc no.</span>${p.number}</td><td><span>Sheet</span>1 OF 1</td></tr>
+          <tr><td colspan="2"><span>Approved</span><b class="bp-hand">${p.owner || p.name}</b></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+export const DESIGNS = { block, midnight, till, ticket, 'ink-engraving': inkEngraving, riso, swiss, ledger, bento, terminal, kraft, airmail, printer, giftbox, newspaper, blueprint };

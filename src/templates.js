@@ -4,6 +4,7 @@ import { CURRENCIES, fmt, num, amountWords, niceDate, esc } from './calc.js';
 import { brandOf, docStyle, logoHtml, markHtml, initials } from './brand.js';
 import { themeOf, decorations } from './themes.js';
 import { DESIGNS, statusFor } from './designs.js';
+import { stickersHtml } from './stickers.js';
 
 // A template may bring its own colour (holly red, sale green); the logo, fonts and name stay.
 const lookOf = (d, biz) => {
@@ -179,6 +180,11 @@ const WATERMARK = `<div class="watermark" aria-hidden="true">
   </div>`;
 const withMark = (html, on) => (on ? html.replace(/<\/div>\s*$/, WATERMARK + '</div>') : html);
 // A full design (designs.js) draws the whole document; otherwise the layout's own design does.
-const draw = (own, d, c, biz, opts) => withMark((DESIGNS[d.template] || own)(d, c, biz), opts.watermark);
+// Stickers go over the document and under the watermark, so they can't hide it.
+const withStickers = (html, d, biz) => {
+  const layer = stickersHtml(d.stickers, lookOf(d, biz).b, biz.name);
+  return layer ? html.replace(/<\/div>\s*$/, layer + '</div>') : html;
+};
+const draw = (own, d, c, biz, opts) => withMark(withStickers((DESIGNS[d.template] || own)(d, c, biz), d, biz), opts.watermark);
 export const renderSlip = (d, c, biz, opts = {}) => draw(slipHtml, d, c, biz, opts);
 export const renderA4 = (d, c, biz, opts = {}) => draw(a4Html, d, c, biz, opts);

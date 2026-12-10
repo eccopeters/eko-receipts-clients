@@ -360,3 +360,54 @@ button.who:hover { color: var(--ui-text); }
 .tp-sw.tp-kraft { background: radial-gradient(circle at 50% 30%, #B98B5E 0 3px, transparent 3.5px), linear-gradient(180deg, #F7F1E3, #F7F1E3) center / 60% 80% no-repeat, #B98B5E !important; }
 .tp-sw.tp-airmail { background: repeating-linear-gradient(45deg, var(--sw) 0 4px, #FBF8F1 4px 6px, #C8323C 6px 10px, #FBF8F1 10px 12px) !important; box-shadow: inset 0 0 0 6px #FBF8F1, inset 0 0 0 7px rgba(0,0,0,.06) !important; }
 .tpl-pick.is-design small { color: var(--ui-sub); }
+
+/* ---------- stickers (sticker-editor.js) ---------- */
+.stk-panel { margin: 0 0 14px; padding: 12px; border: 1px solid var(--ui-line); border-radius: 14px; background: #fff; }
+.stk-top { display: flex; align-items: baseline; gap: 10px; }
+.stk-top .seg-cap { margin: 0; }
+.stk-count { font-size: 12px; color: #6B6259; margin-right: auto; }
+.stk-panel .hint { margin: 4px 0 10px; font-size: 12.5px; color: #6B6259; }
+.stk-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.stk-tabs button { font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--ui-line); background: #fff; cursor: pointer; color: var(--ui-text); }
+.stk-tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+.stk-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; max-height: 196px; overflow: auto; padding: 2px; }
+.stk-pick { display: flex; align-items: center; justify-content: center; height: 52px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 10px; background: #FBF7F0; cursor: grab; }
+.stk-pick:hover, .stk-pick:focus-visible { border-color: var(--ink); }
+.stk-pick .stk-pv { display: block; width: 100%; max-height: 40px; overflow: hidden; pointer-events: none; }
+.stk-pick .stk-pv > svg { display: block; width: 30px; height: 30px; margin: 0 auto; }
+.stk-pick .stk-words { width: 100%; }
+.stk-pick .stk-words > svg { display: block; width: 100%; max-height: 40px; }
+/* Word stickers are drawn small in the palette. */
+.stk-pick .stk-tape, .stk-pick .stk-tick { font-size: 6px !important; padding: 4px 3px; }
+.stk-pick .stk-note { width: 36px; margin: 0 auto; font-size: 5px !important; }
+.stk-pick .stk-text { font-size: 11px !important; white-space: nowrap; overflow: hidden; }
+.stk-palette:has(.stk-words) { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.stk-edit { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--ui-line); }
+.stk-edit-head { display: flex; flex-direction: column; margin-bottom: 8px; font-size: 13px; }
+.stk-edit-head span { font-size: 12px; color: #6B6259; }
+.stk-colors { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.stk-col { position: relative; margin: 0; cursor: pointer; }
+.stk-col input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+.stk-col span { display: block; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+.stk-col.is-brand span { background-image: linear-gradient(135deg, transparent 46%, #fff 46% 54%, transparent 54%) !important; }
+.stk-col:has(input:checked) span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+.stk-col:focus-within span { outline: 2px solid var(--orange); outline-offset: 3px; }
+.stk-custom { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px dashed #9A8F84; font-weight: 700; }
+.stk-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.stk-custom span { width: auto; height: auto; box-shadow: none; }
+.stk-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+/* On the preview: stickers can be grabbed; the selected one gets handles. */
+#doc.studio-doc .stk { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#doc.studio-doc .stk:active { cursor: grabbing; }
+#doc.studio-doc .stk:hover { outline: calc(1.5px * var(--ui, 1)) dashed rgba(23, 18, 14, .45); outline-offset: calc(4px * var(--ui, 1)); }
+#doc.studio-doc .stk.stk-sel { outline: calc(2px * var(--ui, 1)) solid #2F6FEB; outline-offset: calc(4px * var(--ui, 1)); }
+#doc.studio-doc .stk-ui { position: absolute; width: calc(22px * var(--ui, 1)); height: calc(22px * var(--ui, 1)); border-radius: 50%; background: #fff; border: calc(2px * var(--ui, 1)) solid #2F6FEB; box-shadow: 0 1px 4px rgba(0,0,0,.25); z-index: 2; }
+#doc.studio-doc .stk-h-size { right: calc(-15px * var(--ui, 1)); bottom: calc(-15px * var(--ui, 1)); cursor: nwse-resize; }
+#doc.studio-doc .stk-h-rot { left: 50%; top: calc(-40px * var(--ui, 1)); transform: translateX(-50%); cursor: grab; }
+#doc.studio-doc .stk-h-rot::after { content: ''; position: absolute; left: 50%; top: 100%; width: calc(2px * var(--ui, 1)); height: calc(16px * var(--ui, 1)); background: #2F6FEB; transform: translateX(-50%); }
+#doc.studio-doc .stk-h-del { left: calc(-15px * var(--ui, 1)); top: calc(-15px * var(--ui, 1)); padding: 0; background: #C8323C; border-color: #fff; color: #fff; font: 700 calc(15px * var(--ui, 1))/1 system-ui, sans-serif; cursor: pointer; }
+@media print { #doc.studio-doc .stk-ui { display: none !important; } #doc.studio-doc .stk { outline: none !important; } }
+.tp-sw.tp-printer { background: linear-gradient(180deg, #C9C9CD 0 22%, transparent 22%), linear-gradient(90deg, transparent 28%, #fff 28% 72%, transparent 72%), repeating-linear-gradient(-32deg, var(--sw) 0 5px, #F7C7B0 5px 9px) !important; }
+.tp-sw.tp-giftbox { background: linear-gradient(90deg, transparent 42%, var(--sw) 42% 58%, transparent 58%), linear-gradient(180deg, transparent 42%, var(--sw) 42% 58%, transparent 58%), #FFF4EC !important; box-shadow: inset 0 0 0 2px var(--sw) !important; }
+.tp-sw.tp-newspaper { background: linear-gradient(180deg, transparent 18%, #1C1B19 18% 28%, transparent 28% 40%, rgba(28,27,25,.45) 40% 44%, transparent 44% 52%, rgba(28,27,25,.45) 52% 56%, transparent 56% 64%, rgba(28,27,25,.45) 64% 68%, transparent 68%), #F1EDE2 !important; }
+.tp-sw.tp-blueprint { background: linear-gradient(rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, #123A78 !important; }

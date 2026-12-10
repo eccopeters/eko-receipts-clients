@@ -4,6 +4,7 @@ import './styles.css';
 import { toPng, getFontEmbedCSS } from 'html-to-image';
 import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
+import { initStickerEditor } from './sticker-editor.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
 import { paletteFromImage } from './logocolors.js';
@@ -44,6 +45,7 @@ function blankDoc(type) {
     paidNow: '', paidBefore: '', method: 'Bank transfer', reference: '',
     noteShow: false, noteBadge: '+$25/mo', noteText: 'Server & security updates, from the 3rd month after launch. Billed separately.',
     terms: type === 'invoice' ? 'Work starts once this invoice is settled. Anything outside this scope is quoted separately.' : 'Thank you for your payment.',
+    stickers: [],
   };
 }
 
@@ -56,6 +58,7 @@ function fromServer(d) {
     items: (d.items && d.items.length ? d.items : [{ desc: '', qty: 1, rate: '' }]).map((it) => ({ desc: it.desc || '', qty: it.qty, rate: it.rate })),
     discount: blankIfZero(d.discount), taxRate: blankIfZero(d.taxRate),
     paidNow: blankIfZero(d.paidNow), paidBefore: blankIfZero(d.paidBefore),
+    stickers: Array.isArray(d.stickers) ? d.stickers.map((x) => ({ ...x })) : [],
   };
 }
 
@@ -67,11 +70,13 @@ function toServer(d) {
     items: d.items.map((it) => ({ desc: it.desc, qty: num(it.qty), rate: num(it.rate) })),
     discount: num(d.discount), taxRate: num(d.taxRate), paidNow: num(d.paidNow), paidBefore: num(d.paidBefore),
     method: d.method, reference: d.reference, noteShow: !!d.noteShow, noteBadge: d.noteBadge, noteText: d.noteText, terms: d.terms,
+    stickers: (d.stickers || []).map(({ kind, x, y, size, rot, color, text }) => ({ kind, x: num(x), y: num(y), size: num(size), rot: num(rot), color: color || '', text: text || '' })),
   };
 }
 
 let doc = loadDraft() || blankDoc('invoice');
 if (!Array.isArray(doc.items) || !doc.items.length) doc.items = [{ desc: '', qty: 1, rate: '' }];
+if (!Array.isArray(doc.stickers)) doc.stickers = [];
 
 async function fillNumber() {
   if (doc.number) return;
@@ -85,6 +90,9 @@ async function fillNumber() {
 
 // ---------- preview ----------
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
+// Set up once the form exists (below); renderPreview() checks for it.
+let stickerEd = null;
+docEl.classList.add('studio-doc'); // stickers can be grabbed here, not on the share page
 // Free plan: new documents, and saved ones made on Free, carry the watermark.
 // Their PDFs and PNGs are made by the server so the watermark is part of the picture.
 const marked = () => !!plan && plan.plan !== 'pro' && (!doc.id || !!doc.watermark);
@@ -93,6 +101,7 @@ function renderPreview() {
   const opts = { watermark: marked() };
   document.body.classList.toggle('wm-lock', marked());
   docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
+  if (stickerEd) stickerEd.decorate();
   fitPreview();
   renderTotals(c);
 }
@@ -102,6 +111,7 @@ function fitPreview() {
   const avail = Math.max(200, stage.clientWidth - pad);
   const s = Math.min(1, avail / inner.offsetWidth);
   scaler.style.transform = `scale(${s})`;
+  docEl.style.setProperty('--ui', String(1 / s)); // sticker handles stay the same size on screen
   stage.style.height = (inner.offsetHeight * s + pad) + 'px';
 }
 new ResizeObserver(() => fitPreview()).observe(stage);
@@ -122,6 +132,7 @@ function renderTotals(c) {
 
 // ---------- form ----------
 const form = $('#form');
+stickerEd = initStickerEditor({ panel: $('#stk-panel'), docEl, getDoc: () => doc, getBiz: () => biz, changed, status });
 const FIELDS = ['number', 'date', 'dueDate', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
 const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix'];
 
@@ -150,6 +161,7 @@ function fillBrand() {
 function brandChanged() {
   fillBrand();
   renderPreview();
+  if (stickerEd) stickerEd.refresh();
   brandFonts().then(() => renderPreview());
   queueBizSave();
 }
@@ -440,6 +452,7 @@ function fillForm() {
   renderItems();
   applyVisibility();
   renderPreview();
+  if (stickerEd) stickerEd.refresh();
 }
 // Templates on offer: the plain look, the full designs, and seasonal ones while their
 // season is on (or when this document already uses one). A design is drawn for one
@@ -508,6 +521,7 @@ function queueBizSave() {
 
 form.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.closest('#stk-panel')) return; // the sticker tools keep their own settings
   const row = t.closest('.item-row');
   if (row) {
     const i = +row.dataset.i;
@@ -625,6 +639,7 @@ async function receiptFromInvoice() {
     clientName: inv.clientName, invoiceRef: inv.number,
     items: inv.items.map((it) => ({ ...it })), discount: inv.discount, taxRate: inv.taxRate,
     noteShow: inv.noteShow, noteBadge: inv.noteBadge, noteText: inv.noteText,
+    stickers: (inv.stickers || []).map((x) => ({ ...x })),
   });
   try {
     const earlier = await api.listDocuments({ type: 'receipt', invoice_ref: inv.number });
@@ -637,7 +652,7 @@ async function receiptFromInvoice() {
 }
 
 function duplicate() {
-  doc = { ...doc, id: null, number: '', items: doc.items.map((it) => ({ ...it })) };
+  doc = { ...doc, id: null, number: '', items: doc.items.map((it) => ({ ...it })), stickers: (doc.stickers || []).map((x) => ({ ...x })) };
   saveDraft(); fillForm(); fillNumber();
   status('Copied. Save it to keep the copy.');
 }
@@ -672,6 +687,7 @@ async function serverDownload(format) {
 }
 
 async function downloadPdf() {
+  if (stickerEd) stickerEd.deselect();
   if (!plan) await refreshPlan();
   if (marked()) return serverDownload('pdf');
   if (!(await fontsReadyForExport())) return;
@@ -685,6 +701,7 @@ async function downloadPdf() {
 }
 
 async function downloadPng() {
+  if (stickerEd) stickerEd.deselect();
   if (!plan) await refreshPlan();
   if (marked()) return serverDownload('png');
   status('Preparing image…');
