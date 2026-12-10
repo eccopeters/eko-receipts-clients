@@ -9,21 +9,50 @@
   <link rel="icon" href="/assets/eko-mark-orange.svg">
   <style id="page-size"></style>
 </head>
-<body>
+<body class="studio">
   <header class="topbar">
-    <a class="brand" href="/home">
-      <img src="/assets/eko-mark-orange.svg" alt="" width="28" height="28">
-      <span><strong>Eko Studios</strong> Invoice &amp; Receipt Studio</span>
+    <a class="brand" href="/home" aria-label="Eko Studios: home">
+      <img src="/assets/eko-mark-orange.svg" alt="" width="30" height="30">
+      <span class="brand-name">Eko Studios</span>
     </a>
+    <details class="menu file-menu">
+      <summary class="tb-btn">File <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <div class="menu-pop">
+        <button type="button" data-action="new-invoice"><svg class="ic" aria-hidden="true"><use href="#i-invoice"/></svg> New invoice</button>
+        <button type="button" data-action="new-receipt"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg> New receipt</button>
+        <hr>
+        <button type="button" data-action="duplicate"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> Duplicate</button>
+        <button type="button" data-action="to-receipt" data-show="invoice"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg> Make receipt from this invoice</button>
+        <button type="button" data-action="repeat" data-show="invoice"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg> Repeat this invoice…</button>
+        <hr>
+        <button type="button" data-action="toggle-saved"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg> Open saved…</button>
+        <button type="button" data-action="export-json"><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg> Download backup (JSON)</button>
+      </div>
+    </details>
+    <div class="tb-doc"><span class="tb-title" id="tb-title"></span></div>
     <div class="topbar-actions">
-      <button type="button" class="btn ghost" data-action="new-invoice">New invoice</button>
-      <button type="button" class="btn ghost" data-action="new-receipt">New receipt</button>
-      <a class="btn ghost" href="/home">Home</a>
-      <button type="button" class="btn ghost" data-action="toggle-clients">Clients</button>
-      <button type="button" class="btn ghost" data-action="toggle-saved">Saved <span id="saved-count" class="count">0</span></button>
-      <button type="button" class="btn ghost plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
-      <button type="button" class="who" id="who" data-action="open-team" aria-haspopup="dialog"></button>
-      <button type="button" class="btn ghost" data-action="sign-out">Sign out</button>
+      <button type="button" class="plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
+      <button type="button" class="btn tb" data-action="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="tb-label">Share</span></button>
+      <details class="menu dl-menu">
+        <summary class="btn tb" aria-label="Download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="tb-label">Download</span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="menu-pop right">
+          <button type="button" data-action="pdf"><b>PDF</b><small>Best for printing and email</small></button>
+          <button type="button" data-action="png"><b>PNG picture</b><small>Best for WhatsApp and social</small></button>
+        </div>
+      </details>
+      <button type="button" class="btn primary tb" data-action="save">Save</button>
+      <details class="menu acct-menu">
+        <summary class="avatar" id="acct-btn" aria-label="Account"><span data-avatar></span></summary>
+        <div class="menu-pop right">
+          <div class="acct-head"><span class="avatar big" data-avatar></span><span><strong id="who"></strong><small id="who-email"></small></span></div>
+          <hr>
+          <button type="button" data-action="open-team"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> Team &amp; businesses</button>
+          <button type="button" data-action="open-plan"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg> Plan &amp; billing</button>
+          <a href="/home"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> Dashboard</a>
+          <hr>
+          <button type="button" data-action="sign-out"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg> Sign out</button>
+        </div>
+      </details>
     </div>
   </header>
 
@@ -57,25 +86,44 @@
     <button type="button" data-action="resend-verification">Send it again</button>
   </div>
 
+  <div class="shell">
+  <nav class="rail" aria-label="Studio">
+    <a class="rail-btn" href="/home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <button type="button" class="rail-btn" data-tab="details" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span>Details</span></button>
+    <button type="button" class="rail-btn" data-tab="design" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-layout"/></svg><span>Templates</span></button>
+    <button type="button" class="rail-btn" data-tab="stickers" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sticker"/></svg><span>Stickers</span></button>
+    <button type="button" class="rail-btn" data-tab="brand" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-brand"/></svg><span>Brand</span></button>
+    <button type="button" class="rail-btn" data-tab="business" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-business"/></svg><span>Business</span></button>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <button type="button" class="rail-btn" data-action="toggle-clients"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Clients</span></button>
+    <button type="button" class="rail-btn" data-action="toggle-saved"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>Saved</span><span id="saved-count" class="rail-badge">0</span></button>
+  </nav>
   <main class="layout">
     <!-- ============ EDITOR ============ -->
     <section class="editor" aria-label="Document editor">
       <form id="form" autocomplete="off" onsubmit="return false">
 
-        <fieldset class="card">
-          <legend>Document</legend>
-          <div class="seg" role="radiogroup" aria-label="Document type">
-            <label><input type="radio" name="type" value="invoice"> Invoice</label>
-            <label><input type="radio" name="type" value="receipt"> Receipt</label>
-          </div>
-          <p class="seg-cap" id="design-cap">Design</p>
+        <div class="panel" data-panel="design">
+          <header class="panel-head"><h2>Templates</h2><p>Pick a look. Every one uses your logo and colours.</p></header>
+          <fieldset class="card">
+            <legend>Size</legend>
+          <p class="seg-cap visually-hidden" id="design-cap">Size</p>
           <div class="seg designs" role="radiogroup" aria-labelledby="design-cap">
             <label><input type="radio" name="layout" value="slip"> <span class="sw sw-slip" aria-hidden="true"></span> Receipt slip</label>
             <label><input type="radio" name="layout" value="a4"> <span class="sw sw-a4" aria-hidden="true"></span> A4 page</label>
           </div>
-          <p class="seg-cap" id="tpl-cap">Template</p>
+              <label class="check"><input type="checkbox" name="tilt"> Tilted paper (slip)</label>
+          </fieldset>
+          <fieldset class="card">
+            <legend>Looks</legend>
+          <p class="seg-cap visually-hidden" id="tpl-cap">Template</p>
           <div class="tpl-picks" id="tpl-picks" role="radiogroup" aria-labelledby="tpl-cap"></div>
-          <section class="stk-panel" id="stk-panel" aria-labelledby="stk-cap">
+          </fieldset>
+        </div>
+        <div class="panel" data-panel="stickers">
+          <header class="panel-head"><h2>Stickers</h2><p>Seals, stamps, labels and icons. Drag them anywhere on the page.</p></header>
+          <section class="stk-panel card" id="stk-panel" aria-labelledby="stk-cap">
             <div class="stk-top"><p class="seg-cap" id="stk-cap">Stickers</p><span class="stk-count" data-stk-count></span><button type="button" class="link-btn" data-stk-clear hidden>Remove all</button></div>
             <p class="hint">Tap one to add it, or drag it onto the preview. Then drag it into place.</p>
             <div class="stk-tabs" role="tablist">
@@ -85,6 +133,15 @@
             <div class="stk-palette doc" data-stk-palette></div>
             <div class="stk-edit" data-stk-edit hidden></div>
           </section>
+        </div>
+        <div class="panel" data-panel="details">
+          <header class="panel-head"><h2>Details</h2><p>What the document says. The preview updates as you type.</p></header>
+        <fieldset class="card">
+          <legend>Document</legend>
+          <div class="seg" role="radiogroup" aria-label="Document type">
+            <label><input type="radio" name="type" value="invoice"> Invoice</label>
+            <label><input type="radio" name="type" value="receipt"> Receipt</label>
+          </div>
           <div class="grid2">
             <label>Number<input name="number" required></label>
             <label>Date<input name="date" type="date" required></label>
@@ -98,7 +155,6 @@
                 <option value="EUR">€ Euro (EUR)</option>
               </select>
             </label>
-            <label class="check"><input type="checkbox" name="tilt"> Tilted paper (slip)</label>
           </div>
         </fieldset>
 
@@ -151,8 +207,11 @@
           <label>Footer terms (A4 page)<textarea name="terms" rows="2"></textarea></label>
         </fieldset>
 
-        <details class="card brand-card" id="brand-card">
-          <summary>Brand: logo, colour &amp; fonts</summary>
+        </div>
+        <div class="panel" data-panel="brand">
+          <header class="panel-head"><h2>Brand</h2><p>Your logo, colour and fonts, used on every document.</p></header>
+        <fieldset class="card brand-card" id="brand-card">
+          <legend>Logo, colour &amp; fonts</legend>
           <div class="logo-row">
             <div class="logo-preview" id="logo-preview"><span>No logo yet</span></div>
             <div class="logo-actions">
@@ -184,10 +243,13 @@
             <label>Handwriting<select name="br_handFont"></select></label>
           </div>
           <p class="hint" id="brand-hint">Used on every document. Text on very light or very dark colours switches to stay readable.</p>
-        </details>
+        </fieldset>
+        </div>
 
-        <details class="card business">
-          <summary>Business &amp; bank details</summary>
+        <div class="panel" data-panel="business">
+          <header class="panel-head"><h2>Business</h2><p>Your details and bank account, printed on every document.</p></header>
+        <fieldset class="card business">
+          <legend>Business &amp; bank details</legend>
           <div class="grid2">
             <label>Business name<input name="b_name"></label>
             <label>Your name<input name="b_owner"></label>
@@ -200,18 +262,9 @@
           </div>
           <p class="hint" id="biz-hint">Saved on the server and used on every document.</p>
           <p class="hint">The number prefix starts every new number: ES gives ES-INV-2026-001. Numbers you've already used don't change.</p>
-        </details>
-
-        <div class="actions">
-          <button type="button" class="btn primary" data-action="save">Save</button>
-          <button type="button" class="btn" data-action="share">Share</button>
-          <button type="button" class="btn" data-action="pdf">Download PDF</button>
-          <button type="button" class="btn" data-action="png">Download PNG</button>
-          <button type="button" class="btn" data-action="to-receipt" data-show="invoice">Make receipt from this invoice</button>
-          <button type="button" class="btn ghost" data-action="repeat" data-show="invoice">Repeat…</button>
-          <button type="button" class="btn ghost" data-action="duplicate">Duplicate</button>
+        </fieldset>
         </div>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
+
       </form>
     </section>
 
@@ -227,6 +280,8 @@
       </div>
     </section>
   </main>
+  </div>
+  <p class="status toast" id="status" role="status" aria-live="polite"></p>
 
   <!-- ============ SAVED DRAWER ============ -->
   <aside class="drawer" id="drawer" aria-label="Saved documents" hidden>
