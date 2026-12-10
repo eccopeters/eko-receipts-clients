@@ -19,10 +19,18 @@
       <button type="button" class="btn ghost" data-action="new-invoice">New invoice</button>
       <button type="button" class="btn ghost" data-action="new-receipt">New receipt</button>
       <button type="button" class="btn ghost" data-action="toggle-saved">Saved <span id="saved-count" class="count">0</span></button>
+      <button type="button" class="btn ghost plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
       <span class="who" id="who"></span>
       <button type="button" class="btn ghost" data-action="sign-out">Sign out</button>
     </div>
   </header>
+
+  <dialog class="plan-dialog" id="plan-dialog" aria-labelledby="plan-title">
+    <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
+    <h2 id="plan-title">Your plan</h2>
+    <p class="plan-note" id="plan-note" role="status" hidden></p>
+    <div id="plan-body"></div>
+  </dialog>
 
   <div class="verify-banner" id="verify-banner" role="status" hidden>
     <span>Please confirm your email: we sent a link to <strong id="verify-email"></strong>.</span>

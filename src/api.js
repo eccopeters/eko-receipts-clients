@@ -71,6 +71,10 @@ export const api = {
   updateDocument: (id, d) => request('PUT', `/documents/${id}`, d),
   deleteDocument: (id) => request('DELETE', `/documents/${id}`),
   nextNumber: (type, date) => request('GET', `/next-number?type=${encodeURIComponent(type)}&date=${encodeURIComponent(date || '')}`),
+  billing: () => request('GET', '/billing'),
+  checkout: () => request('POST', '/billing/checkout'),
+  confirmPayment: (transactionId, txRef) => request('POST', '/billing/confirm', { transactionId: String(transactionId || ''), txRef }),
+  cancelPlan: () => request('POST', '/billing/cancel'),
   exportAll: () => request('GET', '/export'),
   importAll: (data) => request('POST', '/import', data),
 };
