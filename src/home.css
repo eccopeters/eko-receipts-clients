@@ -1,0 +1,61 @@
+/* The home page: start cards, money at a glance, and the document grid. */
+.home-main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+.home-hero h1 { font-family: Montserrat, sans-serif; font-weight: 900; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.02em; margin: 6px 0 16px; overflow-wrap: anywhere; }
+.start-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.start-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; text-decoration: none; color: var(--ui-text);
+  background: var(--ui-panel); border: 1px solid var(--ui-line); transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.start-card:hover, .start-card:focus-visible { border-color: var(--orange); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(60, 30, 10, .08); }
+.start-plus { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 28px; font-weight: 600; background: #FFE7D6; color: var(--burnt); }
+.start-card.receipt .start-plus { background: #E3F1E1; color: #2E6B2A; }
+.start-card strong { display: block; font-size: 16px; }
+.start-card small { color: var(--ui-sub); font-size: 13px; }
+
+.home-section { margin-top: 30px; }
+.home-section h2 { font-size: 19px; margin: 0 0 12px; }
+.docs-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.docs-head h2 { margin: 0; }
+.docs-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.docs-tools .seg { margin: 0; }
+.docs-tools .chip { border: 0; background: transparent; }
+.docs-tools .chip[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); font-weight: 700; }
+.docs-tools input[type="search"] { width: 240px; max-width: 100%; }
+
+.doc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.doc-grid li { position: relative; min-width: 0; }
+.doc-card {
+  display: flex; flex-direction: column; height: 100%; text-decoration: none; color: var(--ui-text);
+  background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 14px; overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.doc-card:hover, .doc-card:focus-visible { border-color: var(--orange); box-shadow: 0 6px 18px rgba(60, 30, 10, .08); }
+.thumb { position: relative; height: 230px; overflow: hidden; background: #F3EEE7; border-bottom: 1px solid var(--ui-line); }
+.thumb-scaler { position: absolute; top: 12px; left: 50%; transform-origin: top center; pointer-events: none; }
+.thumb::after { content: ''; position: absolute; inset: auto 0 0; height: 36px; background: linear-gradient(transparent, #F3EEE7); }
+.card-meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.card-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-meta span { color: var(--ui-sub); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-meta .amt { color: var(--ui-text); font-weight: 700; font-size: 14px; }
+.card-top { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFF4D6; color: #7A5300; }
+.badge.late { background: #FFE1D6; color: #9B2C0C; }
+.badge.good { background: #E3F1E1; color: #2E6B2A; }
+.doc-grid .del { position: absolute; top: 6px; right: 6px; height: 32px; width: 32px; background: rgba(255, 255, 255, .9); opacity: 0; transition: opacity .15s; }
+.doc-grid li:hover .del, .doc-grid .del:focus-visible { opacity: 1; }
+@media (hover: none) { .doc-grid .del { opacity: 1; } }
+.more-wrap { display: flex; justify-content: center; margin-top: 18px; }
+.home .who { text-decoration: none; }
+.home .plan-pill, .home a.btn { text-decoration: none; }
+
+@media (max-width: 560px) {
+  .home-main { padding: 16px 12px 48px; }
+  .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .thumb { height: 170px; }
+  .start-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .start-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .start-plus { width: 38px; height: 38px; font-size: 24px; }
+  .start-card strong { font-size: 15px; }
+  .start-card small { font-size: 12px; }
+  .docs-tools, .docs-tools input[type="search"] { width: 100%; }
+}

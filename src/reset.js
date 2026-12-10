@@ -21,7 +21,7 @@ form.addEventListener('submit', async (e) => {
   ui.busy(true);
   try {
     const r = await api.resetPassword(token, password.value);
-    location.replace(r && r.signedIn ? '/app' : '/login');
+    location.replace(r && r.signedIn ? '/home' : '/login');
   } catch (err) {
     ui.busy(false);
     if (err.status === 400 && /expired|already used/i.test(err.message)) {

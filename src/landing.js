@@ -43,7 +43,7 @@ onScroll();
 api.checkSession().then(() => {
   document.querySelectorAll('[data-signin]').forEach((a) => { a.hidden = true; });
   document.querySelectorAll('[data-start]').forEach((a) => {
-    a.href = '/app';
-    a.textContent = a.classList.contains('small') ? 'Open studio' : 'Open the studio';
+    a.href = '/home';
+    a.textContent = a.classList.contains('small') ? 'Dashboard' : 'Go to your dashboard';
   });
 }).catch(() => { /* not signed in: keep the sign-in links */ });
