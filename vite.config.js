@@ -4,14 +4,16 @@ import { defineConfig } from 'vite';
 // The landing page (/), the account pages and the studio itself (/app).
 const pages = {
   index: 'index.html', login: 'login.html', signup: 'signup.html', forgot: 'forgot.html',
-  reset: 'reset.html', verify: 'verify.html', app: 'app.html',
+  reset: 'reset.html', verify: 'verify.html', app: 'app.html', share: 'share.html',
 };
 
-// Serve /login, /app etc. without ".html" in dev and preview, like Vercel (cleanUrls) and the Go server do.
+// Serve /login, /app etc. without ".html" in dev and preview, like Vercel (cleanUrls) and the Go server do,
+// and a shared document's /d/<token> with the share page.
 const cleanUrls = () => {
   const rewrite = (req, _res, next) => {
     const [path, query] = req.url.split('?');
-    if (Object.keys(pages).includes(path.slice(1)) && path !== '/index') req.url = path + '.html' + (query ? '?' + query : '');
+    if (path.startsWith('/d/')) req.url = '/share.html';
+    else if (Object.keys(pages).includes(path.slice(1)) && path !== '/index') req.url = path + '.html' + (query ? '?' + query : '');
     next();
   };
   return {

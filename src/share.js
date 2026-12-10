@@ -1,0 +1,96 @@
+// A shared document: anyone with the link (/d/<token>) sees it read-only and can download it.
+import './fonts.js';
+import './docs.css';
+import './styles.css';
+import { toPng, getFontEmbedCSS } from 'html-to-image';
+import { api, dataUrl } from './api.js';
+import { ensureFonts } from './fonts.js';
+import { calc, fmt } from './calc.js';
+import { renderSlip, renderA4 } from './templates.js';
+import { brandOf, brandFaces } from './brand.js';
+
+const $ = (s) => document.querySelector(s);
+const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
+const token = decodeURIComponent(location.pathname.split('/')[2] || '');
+let doc = null, biz = null;
+
+const status = (msg) => { $('#status').textContent = msg; };
+
+function render() {
+  const c = calc(doc);
+  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
+  fit();
+}
+function fit() {
+  const inner = docEl.firstElementChild; if (!inner) return;
+  const s = Math.min(1, Math.max(200, stage.clientWidth - 32) / inner.offsetWidth);
+  scaler.style.transform = `scale(${s})`;
+  stage.style.height = (inner.offsetHeight * s + 32) + 'px';
+}
+new ResizeObserver(fit).observe(stage);
+
+const fileBase = () => `${doc.number || 'document'}${biz.name ? ' ' + biz.name : ''}`.replace(/[^\w\- ]+/g, '').trim();
+const fontsReady = () => ensureFonts(brandFaces(brandOf(biz)));
+
+async function downloadPdf() {
+  await fontsReady();
+  const inner = docEl.firstElementChild;
+  $('#page-size').textContent = doc.layout === 'a4'
+    ? '@page { size: A4; margin: 0; }'
+    : `@page { size: ${inner.offsetWidth}px ${inner.offsetHeight}px; margin: 0; }`;
+  const old = document.title; document.title = fileBase();
+  window.print();
+  setTimeout(() => { document.title = old; }, 500);
+}
+
+async function downloadPng() {
+  status('Preparing image…');
+  try {
+    await fontsReady();
+    const node = docEl.firstElementChild;
+    const opts = { pixelRatio: 2, cacheBust: true, width: node.offsetWidth, height: node.offsetHeight, style: { transform: 'none' } };
+    try { opts.fontEmbedCSS = await getFontEmbedCSS(node); } catch { /* falls back to automatic embedding */ }
+    await toPng(node, opts); // warm-up pass so text is never missing from the first render
+    const a = document.createElement('a'); a.href = await toPng(node, opts); a.download = fileBase() + '.png'; a.click();
+    status('');
+  } catch {
+    status('Could not make the image. Use Download PDF instead.');
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-action]'); if (!a) return;
+  if (a.dataset.action === 'pdf') downloadPdf();
+  else if (a.dataset.action === 'png') downloadPng();
+});
+
+async function start() {
+  if (!/^[\w-]{16,32}$/.test(token)) return missing();
+  let data;
+  try {
+    data = await api.publicDocument(token);
+  } catch (e) {
+    return missing(e.status === 404 ? null : e.message);
+  }
+  doc = data.document; biz = data.business || {};
+  const kind = doc.type === 'invoice' ? 'Invoice' : 'Receipt';
+  const amount = doc.type === 'invoice' ? calc(doc).total : calc(doc).paidNow;
+  document.title = `${kind} ${doc.number}${biz.name ? ' from ' + biz.name : ''}`;
+  $('#share-from').textContent = `${kind} ${doc.number}${biz.name ? ' · ' + biz.name : ''} · ${fmt(amount, doc.currency)}`;
+  $('#share-actions').hidden = false;
+  $('#made-with').hidden = !data.madeWith;
+  render();
+  if (biz.logoVersion) {
+    try { biz.logo = await dataUrl(`/public/d/${encodeURIComponent(token)}/logo?v=${biz.logoVersion}`); render(); } catch { /* shows the monogram instead */ }
+  }
+  fontsReady().then(render);
+}
+
+function missing(why) {
+  $('#share-from').textContent = 'Eko Invoice & Receipt Studio';
+  if (why) $('#share-missing-why').textContent = why;
+  $('#share-missing').hidden = false;
+  stage.hidden = true;
+}
+
+start();
