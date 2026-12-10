@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eko Studios — Invoice &amp; Receipt Studio</title>
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+  <style id="page-size"></style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/eko-mark-orange.svg" alt="" width="28" height="28">
+      <span><strong>Eko Studios</strong> Invoice &amp; Receipt Studio</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn ghost" data-action="new-invoice">New invoice</button>
+      <button type="button" class="btn ghost" data-action="new-receipt">New receipt</button>
+      <button type="button" class="btn ghost" data-action="toggle-saved">Saved <span id="saved-count" class="count">0</span></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============ EDITOR ============ -->
+    <section class="editor" aria-label="Document editor">
+      <form id="form" autocomplete="off" onsubmit="return false">
+
+        <fieldset class="card">
+          <legend>Document</legend>
+          <div class="seg" role="radiogroup" aria-label="Document type">
+            <label><input type="radio" name="type" value="invoice"> Invoice</label>
+            <label><input type="radio" name="type" value="receipt"> Receipt</label>
+          </div>
+          <p class="seg-cap" id="design-cap">Design</p>
+          <div class="seg designs" role="radiogroup" aria-labelledby="design-cap">
+            <label><input type="radio" name="layout" value="slip"> <span class="sw sw-slip" aria-hidden="true"></span> Receipt slip</label>
+            <label><input type="radio" name="layout" value="a4"> <span class="sw sw-a4" aria-hidden="true"></span> A4 page</label>
+          </div>
+          <div class="grid2">
+            <label>Number<input name="number" required></label>
+            <label>Date<input name="date" type="date" required></label>
+            <label data-show="invoice">Due<input name="due" placeholder="On receipt"></label>
+            <label>Currency
+              <select name="currency">
+                <option value="NGN">₦ Naira (NGN)</option>
+                <option value="USD">$ US Dollar (USD)</option>
+                <option value="GBP">£ Pound (GBP)</option>
+                <option value="EUR">€ Euro (EUR)</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" name="tilt"> Tilted paper (slip)</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend>Client</legend>
+          <label><span data-show="invoice">Billed to</span><span data-show="receipt">Received from</span><input name="clientName" placeholder="Client or company name"></label>
+          <label data-show="invoice">Project / for<input name="forLine" placeholder="e.g. Power banks &amp; chargers website"></label>
+          <label data-show="receipt">For invoice no.<input name="invoiceRef" placeholder="ES-INV-2026-002"></label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend>Items</legend>
+          <p class="hint" style="margin:0 0 10px">Each item: description, then quantity × price. The amount and totals update as you type.</p>
+          <div id="items"></div>
+          <button type="button" class="btn add" data-action="add-item">+ Add item</button>
+          <div class="grid2 tight">
+            <label>Discount (amount)<input name="discount" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+            <label>Tax / VAT (%)<input name="taxRate" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+          </div>
+          <dl class="totals" id="totals"></dl>
+        </fieldset>
+
+        <fieldset class="card" data-show="receipt">
+          <legend>Payment</legend>
+          <div class="grid2">
+            <label>Amount paid now<input name="paidNow" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label>Paid before (earlier receipts)<input name="paidBefore" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+            <label>Method<input name="method" placeholder="Bank transfer"></label>
+            <label>Transfer reference<input name="reference" placeholder="Bank reference"></label>
+          </div>
+          <div class="quick">
+            <span>Quick fill:</span>
+            <button type="button" class="chip" data-pay="100">Full</button>
+            <button type="button" class="chip" data-pay="70">70%</button>
+            <button type="button" class="chip" data-pay="60">60%</button>
+            <button type="button" class="chip" data-pay="50">50%</button>
+            <button type="button" class="chip" data-pay="balance">Balance</button>
+          </div>
+          <p class="hint" id="pay-hint"></p>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend>Extras</legend>
+          <label class="check"><input type="checkbox" name="noteShow"> Show a highlighted note (e.g. monthly maintenance)</label>
+          <div class="grid2 note-fields">
+            <label>Badge<input name="noteBadge" placeholder="+$25/mo"></label>
+            <label class="span2">Note text<textarea name="noteText" rows="2"></textarea></label>
+          </div>
+          <label>Footer terms (A4 page)<textarea name="terms" rows="2"></textarea></label>
+        </fieldset>
+
+        <details class="card business">
+          <summary>Business &amp; bank details</summary>
+          <div class="grid2">
+            <label>Business name<input name="b_name"></label>
+            <label>Your name<input name="b_owner"></label>
+            <label>Title<input name="b_title"></label>
+            <label>Phone<input name="b_phone"></label>
+            <label>Bank<input name="b_bank"></label>
+            <label>Account name<input name="b_acctName"></label>
+            <label>Account number<input name="b_acctNo" inputmode="numeric"></label>
+          </div>
+          <p class="hint" id="biz-hint">Saved on the server and used on every document.</p>
+        </details>
+
+        <div class="actions">
+          <button type="button" class="btn primary" data-action="save">Save</button>
+          <button type="button" class="btn" data-action="pdf">Download PDF</button>
+          <button type="button" class="btn" data-action="png">Download PNG</button>
+          <button type="button" class="btn" data-action="to-receipt" data-show="invoice">Make receipt from this invoice</button>
+          <button type="button" class="btn ghost" data-action="duplicate">Duplicate</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- ============ PREVIEW ============ -->
+    <section class="preview" aria-label="Preview">
+      <div class="font-warn" id="font-warn" role="alert" hidden>
+        <strong>The brand fonts didn't load.</strong>
+        <span>The preview and exports would use plain fonts. Reload the page and press Retry. If it keeps happening, rebuild the app with <code>npm run build</code>.</span>
+        <button type="button" class="btn" data-action="retry-fonts">Retry</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="scaler" id="scaler"><div id="doc"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ SAVED DRAWER ============ -->
+  <aside class="drawer" id="drawer" aria-label="Saved documents" hidden>
+    <div class="drawer-head">
+      <h2>Saved documents</h2>
+      <button type="button" class="btn ghost" data-action="toggle-saved" aria-label="Close">Close</button>
+    </div>
+    <input type="search" id="saved-search" placeholder="Search by client or number" aria-label="Search saved documents">
+    <ul id="saved-list"></ul>
+    <div class="drawer-foot">
+      <button type="button" class="btn ghost" data-action="export-json">Download backup (JSON)</button>
+      <label class="btn ghost file-btn">Import backup<input type="file" id="import-json" accept="application/json,.json" hidden></label>
+    </div>
+  </aside>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

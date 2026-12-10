@@ -1,0 +1,394 @@
+import './fonts.js';
+import './styles.css';
+import { toPng, getFontEmbedCSS } from 'html-to-image';
+import { api } from './api.js';
+import { ensureFonts } from './fonts.js';
+import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
+import { renderSlip, renderA4 } from './templates.js';
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const KEY_DRAFT = 'eko.draft.v2';
+const loadDraft = () => { try { return JSON.parse(localStorage.getItem(KEY_DRAFT)); } catch { return null; } };
+const saveDraft = () => { try { localStorage.setItem(KEY_DRAFT, JSON.stringify(doc)); } catch { /* storage full or blocked */ } };
+
+const DEFAULT_BIZ = {
+  name: 'Eko Studios', owner: 'Ekojikoko Oghenemudia Peter', title: 'CEO', phone: '09043453245',
+  bank: 'GTBank', acctName: 'Ekojikoko Oghenemudia Peter', acctNo: '0622485172',
+};
+let biz = { ...DEFAULT_BIZ };
+let savedList = [];
+
+const status = (msg) => {
+  const s = $('#status'); s.textContent = msg;
+  clearTimeout(status.t); status.t = setTimeout(() => { s.textContent = ''; }, 5000);
+};
+
+function blankDoc(type) {
+  return {
+    id: null, type, layout: 'slip', tilt: true, currency: 'NGN',
+    number: '', date: today(), due: 'On receipt',
+    clientName: '', forLine: '', invoiceRef: '',
+    items: [{ desc: '', qty: 1, rate: '' }],
+    discount: '', taxRate: '',
+    paidNow: '', paidBefore: '', method: 'Bank transfer', reference: '',
+    noteShow: false, noteBadge: '+$25/mo', noteText: 'Server & security updates, from the 3rd month after launch. Billed separately.',
+    terms: type === 'invoice' ? 'Work starts once this invoice is settled. Anything outside this scope is quoted separately.' : 'Thank you for your payment.',
+  };
+}
+
+// Server → editor: optional zero amounts show as empty boxes.
+function fromServer(d) {
+  const blankIfZero = (v) => (num(v) === 0 ? '' : v);
+  return {
+    ...blankDoc(d.type),
+    ...d,
+    items: (d.items && d.items.length ? d.items : [{ desc: '', qty: 1, rate: '' }]).map((it) => ({ desc: it.desc || '', qty: it.qty, rate: it.rate })),
+    discount: blankIfZero(d.discount), taxRate: blankIfZero(d.taxRate),
+    paidNow: blankIfZero(d.paidNow), paidBefore: blankIfZero(d.paidBefore),
+  };
+}
+
+// Editor → server: numbers as numbers, empty rows dropped by the server.
+function toServer(d) {
+  return {
+    type: d.type, number: (d.number || '').trim(), date: d.date, layout: d.layout, tilt: !!d.tilt, currency: d.currency,
+    due: d.due, clientName: d.clientName, forLine: d.forLine, invoiceRef: d.invoiceRef,
+    items: d.items.map((it) => ({ desc: it.desc, qty: num(it.qty), rate: num(it.rate) })),
+    discount: num(d.discount), taxRate: num(d.taxRate), paidNow: num(d.paidNow), paidBefore: num(d.paidBefore),
+    method: d.method, reference: d.reference, noteShow: !!d.noteShow, noteBadge: d.noteBadge, noteText: d.noteText, terms: d.terms,
+  };
+}
+
+let doc = loadDraft() || blankDoc('invoice');
+if (!Array.isArray(doc.items) || !doc.items.length) doc.items = [{ desc: '', qty: 1, rate: '' }];
+
+async function fillNumber() {
+  if (doc.number) return;
+  try {
+    const { number } = await api.nextNumber(doc.type, doc.date);
+    if (!doc.number) { doc.number = number; form.elements.number.value = number; changed(); }
+  } catch (e) { status(e.message); }
+}
+
+// ---------- preview ----------
+const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
+function renderPreview() {
+  const c = calc(doc);
+  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
+  fitPreview();
+  renderTotals(c);
+}
+function fitPreview() {
+  const inner = docEl.firstElementChild; if (!inner) return;
+  const pad = 40;
+  const avail = Math.max(200, stage.clientWidth - pad);
+  const s = Math.min(1, avail / inner.offsetWidth);
+  scaler.style.transform = `scale(${s})`;
+  stage.style.height = (inner.offsetHeight * s + pad) + 'px';
+}
+new ResizeObserver(() => fitPreview()).observe(stage);
+
+function renderTotals(c) {
+  const cur = doc.currency;
+  let h = `<dt>Subtotal</dt><dd>${fmt(c.subtotal, cur)}</dd>`;
+  if (c.discount) h += `<dt>Discount</dt><dd>−${fmt(c.discount, cur)}</dd>`;
+  if (c.tax) h += `<dt>Tax (${c.taxRate}%)</dt><dd>${fmt(c.tax, cur)}</dd>`;
+  h += `<dt class="grand">Total</dt><dd class="grand">${fmt(c.total, cur)}</dd>`;
+  $('#totals').innerHTML = h;
+  if (doc.type === 'receipt') {
+    $('#pay-hint').textContent = c.overpaid
+      ? `Paid ${fmt(c.paidToDate, cur)} is more than the total by ${fmt(c.overpaid, cur)}.`
+      : `Paid to date ${fmt(c.paidToDate, cur)} (${c.pct}%). Balance ${fmt(c.balance, cur)}.`;
+  }
+}
+
+// ---------- form ----------
+const form = $('#form');
+const FIELDS = ['number', 'date', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
+const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo'];
+
+function fillForm() {
+  $$('input[name="type"]').forEach((r) => { r.checked = r.value === doc.type; });
+  $$('input[name="layout"]').forEach((r) => { r.checked = r.value === doc.layout; });
+  FIELDS.forEach((f) => { const el = form.elements[f]; if (el) el.value = doc[f] ?? ''; });
+  form.elements.tilt.checked = !!doc.tilt;
+  form.elements.noteShow.checked = !!doc.noteShow;
+  fillBiz();
+  renderItems();
+  applyVisibility();
+  renderPreview();
+}
+function fillBiz() { BIZ_FIELDS.forEach((f) => { form.elements['b_' + f].value = biz[f] ?? ''; }); }
+function applyVisibility() {
+  $$('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== doc.type; });
+  $('.note-fields').classList.toggle('on', !!doc.noteShow);
+  form.elements.tilt.closest('label').hidden = doc.layout !== 'slip';
+}
+
+function renderItems() {
+  $('#items').innerHTML = doc.items.map((it, i) => `
+    <div class="item-row" data-i="${i}">
+      <input class="desc" data-k="desc" value="${esc(it.desc)}" placeholder="Item description" aria-label="Item ${i + 1} description">
+      <input data-k="qty" type="number" min="0" step="any" inputmode="decimal" value="${esc(it.qty)}" placeholder="Qty" title="Quantity" aria-label="Item ${i + 1} quantity">
+      <input data-k="rate" type="number" min="0" step="any" inputmode="decimal" value="${esc(it.rate)}" placeholder="Price" title="Price per item" aria-label="Item ${i + 1} price">
+      <span class="amt" data-amt>${fmt(num(it.qty) * num(it.rate), doc.currency)}</span>
+      <span class="row-tools">
+        <button type="button" class="icon-btn" data-move="-1" aria-label="Move item ${i + 1} up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" class="icon-btn" data-move="1" aria-label="Move item ${i + 1} down" ${i === doc.items.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" class="icon-btn del" data-del aria-label="Remove item ${i + 1}">✕</button>
+      </span>
+    </div>`).join('');
+}
+
+let draftTimer = null;
+function changed() {
+  renderPreview();
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraft, 250);
+}
+
+let bizTimer = null;
+function queueBizSave() {
+  clearTimeout(bizTimer);
+  bizTimer = setTimeout(async () => {
+    try { biz = { ...biz, ...(await api.saveSettings(biz)) }; $('#biz-hint').textContent = 'Saved on the server and used on every document.'; }
+    catch (e) { $('#biz-hint').textContent = 'Not saved: ' + e.message; }
+  }, 700);
+}
+
+form.addEventListener('input', (e) => {
+  const t = e.target;
+  const row = t.closest('.item-row');
+  if (row) {
+    const i = +row.dataset.i;
+    doc.items[i][t.dataset.k] = t.value;
+    $('[data-amt]', row).textContent = fmt(num(doc.items[i].qty) * num(doc.items[i].rate), doc.currency);
+    return changed();
+  }
+  if (t.name === 'type') return switchType(t.value);
+  if (t.name === 'layout') { doc.layout = t.value; applyVisibility(); return changed(); }
+  if (t.name === 'tilt') doc.tilt = t.checked;
+  else if (t.name === 'noteShow') { doc.noteShow = t.checked; applyVisibility(); }
+  else if (t.name && t.name.startsWith('b_')) { biz[t.name.slice(2)] = t.value; queueBizSave(); }
+  else if (FIELDS.includes(t.name)) {
+    doc[t.name] = t.value;
+    if (t.name === 'currency') renderItems();
+  }
+  changed();
+});
+
+$('#items').addEventListener('click', (e) => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const i = +btn.closest('.item-row').dataset.i;
+  if (btn.hasAttribute('data-del')) {
+    doc.items.splice(i, 1);
+    if (!doc.items.length) doc.items.push({ desc: '', qty: 1, rate: '' });
+  } else if (btn.dataset.move) {
+    const j = i + +btn.dataset.move;
+    if (j < 0 || j >= doc.items.length) return;
+    [doc.items[i], doc.items[j]] = [doc.items[j], doc.items[i]];
+  }
+  renderItems(); changed();
+});
+
+function switchType(type) {
+  if (doc.type === type) return;
+  doc.type = type;
+  if ((type === 'receipt' && /-INV-/.test(doc.number)) || (type === 'invoice' && /-RCT-/.test(doc.number))) doc.number = '';
+  fillForm(); changed(); fillNumber();
+}
+
+$$('[data-pay]').forEach((b) => b.addEventListener('click', () => {
+  const c = calc(doc);
+  const v = b.dataset.pay === 'balance' ? Math.max(0, c.total - c.paidBefore) : c.total * (+b.dataset.pay) / 100;
+  doc.paidNow = String(round2(v));
+  form.elements.paidNow.value = doc.paidNow;
+  changed();
+}));
+
+// ---------- actions ----------
+let saving = false;
+async function saveDoc() {
+  if (saving) return false;
+  saving = true;
+  try {
+    const body = toServer(doc);
+    let saved;
+    if (doc.id) {
+      try { saved = await api.updateDocument(doc.id, body); }
+      catch (e) { if (e.status !== 404) throw e; saved = await api.createDocument(body); } // deleted elsewhere: save as new
+    } else {
+      saved = await api.createDocument(body);
+    }
+    doc = fromServer(saved);
+    saveDraft(); fillForm();
+    status(`Saved ${doc.number}.`);
+    refreshSaved();
+    return true;
+  } catch (e) {
+    status(e.message);
+    if (e.status === 409) form.elements.number.focus();
+    return false;
+  } finally { saving = false; }
+}
+
+function newDoc(type) {
+  doc = blankDoc(type); saveDraft(); fillForm(); fillNumber();
+  status(`New ${type}.`);
+  form.elements.clientName.focus();
+}
+
+async function receiptFromInvoice() {
+  const inv = doc;
+  if (!inv.number) { status('Give the invoice a number first.'); return; }
+  const r = blankDoc('receipt');
+  Object.assign(r, {
+    layout: inv.layout, tilt: inv.tilt, currency: inv.currency,
+    clientName: inv.clientName, invoiceRef: inv.number,
+    items: inv.items.map((it) => ({ ...it })), discount: inv.discount, taxRate: inv.taxRate,
+    noteShow: inv.noteShow, noteBadge: inv.noteBadge, noteText: inv.noteText,
+  });
+  try {
+    const earlier = await api.listDocuments({ type: 'receipt', invoice_ref: inv.number });
+    const before = round2(earlier.reduce((s, x) => s + num(x.paidNow), 0));
+    r.paidBefore = before ? String(before) : '';
+  } catch (e) { status(e.message); }
+  doc = r; saveDraft(); fillForm(); fillNumber();
+  status(`Receipt started from ${inv.number}. Enter the amount paid.`);
+  form.elements.paidNow.focus();
+}
+
+function duplicate() {
+  doc = { ...doc, id: null, number: '', items: doc.items.map((it) => ({ ...it })) };
+  saveDraft(); fillForm(); fillNumber();
+  status('Copied. Save it to keep the copy.');
+}
+
+const fileBase = () => `${doc.number || 'document'}${doc.clientName ? ' ' + doc.clientName : ''}`.replace(/[^\w\- ]+/g, '').trim();
+
+async function fontsReadyForExport() {
+  const ok = await ensureFonts();
+  $('#font-warn').hidden = ok;
+  return ok || confirm("The brand fonts haven't loaded, so this export would use plain fonts. Export anyway?");
+}
+
+async function downloadPdf() {
+  if (!(await fontsReadyForExport())) return;
+  const inner = docEl.firstElementChild;
+  $('#page-size').textContent = doc.layout === 'a4'
+    ? '@page { size: A4; margin: 0; }'
+    : `@page { size: ${inner.offsetWidth}px ${inner.offsetHeight}px; margin: 0; }`;
+  const old = document.title; document.title = fileBase();
+  window.print();
+  setTimeout(() => { document.title = old; }, 500);
+}
+
+async function downloadPng() {
+  status('Preparing image…');
+  try {
+    if (!(await fontsReadyForExport())) { status(''); return; }
+    const node = docEl.firstElementChild;
+    const opts = { pixelRatio: 2, cacheBust: true, width: node.offsetWidth, height: node.offsetHeight, style: { transform: 'none' } };
+    try { opts.fontEmbedCSS = await getFontEmbedCSS(node); } catch { /* falls back to automatic embedding */ }
+    await toPng(node, opts); // warm-up pass so text is never missing from the first render
+    const url = await toPng(node, opts);
+    const a = document.createElement('a'); a.href = url; a.download = fileBase() + '.png'; a.click();
+    status('Image downloaded.');
+  } catch (e) {
+    status('Could not make the image. Use Download PDF instead.');
+  }
+}
+
+// ---------- saved drawer ----------
+const drawer = $('#drawer');
+let searchTimer = null;
+async function refreshSaved() {
+  try {
+    savedList = await api.listDocuments({ q: $('#saved-search').value.trim() });
+    renderSaved();
+  } catch (e) {
+    $('#saved-list').innerHTML = `<li class="empty">${esc(e.message)}</li>`;
+  }
+}
+function renderSaved() {
+  $('#saved-count').textContent = savedList.length;
+  $('#saved-list').innerHTML = savedList.length ? savedList.map((d) => {
+    const amt = d.type === 'invoice' ? d.total : d.paidNow;
+    return `<li data-id="${d.id}">
+      <span class="tag ${d.type}">${d.type}</span>
+      <div class="meta"><strong>${esc(d.clientName) || 'No client'}</strong><span>${esc(d.number)} · ${esc(niceDate(d.date))} · ${fmt(amt, d.currency)}</span></div>
+      <button type="button" class="btn" data-open>Open</button>
+      <button type="button" class="icon-btn del" data-remove aria-label="Delete ${esc(d.number)}">✕</button>
+    </li>`;
+  }).join('') : '<li class="empty">No saved documents yet.</li>';
+}
+$('#saved-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(refreshSaved, 250); });
+$('#saved-list').addEventListener('click', async (e) => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const d = savedList.find((x) => String(x.id) === li.dataset.id); if (!d) return;
+  try {
+    if (e.target.closest('[data-open]')) {
+      doc = fromServer(await api.getDocument(d.id)); saveDraft(); fillForm(); drawer.hidden = true; status(`Opened ${d.number}.`);
+    } else if (e.target.closest('[data-remove]')) {
+      if (!confirm(`Delete ${d.number}${d.clientName ? ' for ' + d.clientName : ''}? This can't be undone.`)) return;
+      await api.deleteDocument(d.id);
+      if (doc.id === d.id) { doc.id = null; saveDraft(); }
+      refreshSaved(); status(`Deleted ${d.number}.`);
+    }
+  } catch (err) { status(err.message); }
+});
+
+async function exportJson() {
+  try {
+    const data = await api.exportAll();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `eko-studio-backup-${today()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { status(e.message); }
+}
+$('#import-json').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const payload = Array.isArray(data) ? { documents: data } : { business: data.business, documents: data.documents || [] };
+    const r = await api.importAll(payload);
+    status(`Imported: ${r.created} new, ${r.updated} updated${r.skipped ? `, ${r.skipped} skipped` : ''}.`);
+    if (r.problems && r.problems.length) console.warn('Import problems:', r.problems);
+    biz = { ...biz, ...(await api.getSettings()) }; fillBiz(); renderPreview(); refreshSaved();
+  } catch (err) { status(err instanceof SyntaxError ? 'That file is not a valid backup.' : err.message); }
+  e.target.value = '';
+});
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-action]'); if (!a) return;
+  const act = a.dataset.action;
+  if (act === 'new-invoice') newDoc('invoice');
+  else if (act === 'new-receipt') newDoc('receipt');
+  else if (act === 'toggle-saved') { drawer.hidden = !drawer.hidden; if (!drawer.hidden) { refreshSaved(); $('#saved-search').focus(); } }
+  else if (act === 'add-item') {
+    doc.items.push({ desc: '', qty: 1, rate: '' }); renderItems(); changed();
+    const rows = $$('#items .item-row'); $('.desc', rows[rows.length - 1]).focus();
+  }
+  else if (act === 'save') saveDoc();
+  else if (act === 'pdf') downloadPdf();
+  else if (act === 'png') downloadPng();
+  else if (act === 'to-receipt') receiptFromInvoice();
+  else if (act === 'duplicate') duplicate();
+  else if (act === 'export-json') exportJson();
+  else if (act === 'retry-fonts') { status('Loading fonts…'); ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); status(ok ? 'Brand fonts loaded.' : 'Fonts still not loading.'); }); }
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDoc(); }
+  if (e.key === 'Escape' && !drawer.hidden) drawer.hidden = true;
+});
+
+// ---------- start ----------
+window.EkoStudio = { calc: () => calc(doc), get doc() { return doc; } };
+fillForm();
+ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
+api.getSettings().then((s) => { biz = { ...biz, ...s }; fillBiz(); renderPreview(); }).catch((e) => status(e.message));
+fillNumber();
+refreshSaved();

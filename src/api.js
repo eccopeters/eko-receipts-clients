@@ -1,0 +1,40 @@
+// Small client for the Go Fiber API. The browser sends the login (basic auth) automatically.
+async function request(method, path, body) {
+  const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+  if (body !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  let res;
+  try {
+    res = await fetch('/api' + path, opts);
+  } catch {
+    throw new Error("Can't reach the server. Check your connection.");
+  }
+  if (res.status === 204) return null;
+  let data = null;
+  try { data = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `Server error (${res.status}).`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+export const api = {
+  health: () => request('GET', '/health'),
+  getSettings: () => request('GET', '/settings'),
+  saveSettings: (s) => request('PUT', '/settings', s),
+  listDocuments: (params = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
+    return request('GET', '/documents' + (q.toString() ? '?' + q : ''));
+  },
+  getDocument: (id) => request('GET', `/documents/${id}`),
+  createDocument: (d) => request('POST', '/documents', d),
+  updateDocument: (id, d) => request('PUT', `/documents/${id}`, d),
+  deleteDocument: (id) => request('DELETE', `/documents/${id}`),
+  nextNumber: (type, date) => request('GET', `/next-number?type=${encodeURIComponent(type)}&date=${encodeURIComponent(date || '')}`),
+  exportAll: () => request('GET', '/export'),
+  importAll: (data) => request('POST', '/import', data),
+};

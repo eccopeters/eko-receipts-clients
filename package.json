@@ -1,0 +1,22 @@
+{
+  "name": "eko-invoice-studio-web",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/caveat": "^5.1.0",
+    "@fontsource/inter": "^5.1.0",
+    "@fontsource/jetbrains-mono": "^5.1.0",
+    "@fontsource/montserrat": "^5.1.0",
+    "@fontsource/shrikhand": "^5.1.0",
+    "html-to-image": "^1.11.11"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}
