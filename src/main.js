@@ -79,9 +79,14 @@ async function fillNumber() {
 
 // ---------- preview ----------
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
+// Free plan: new documents, and saved ones made on Free, carry the watermark.
+// Their PDFs and PNGs are made by the server so the watermark is part of the picture.
+const marked = () => !!plan && plan.plan !== 'pro' && (!doc.id || !!doc.watermark);
 function renderPreview() {
   const c = calc(doc);
-  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
+  const opts = { watermark: marked() };
+  document.body.classList.toggle('wm-lock', marked());
+  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
   fitPreview();
   renderTotals(c);
 }
@@ -234,7 +239,11 @@ const longDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'nume
 const money = (p) => new Intl.NumberFormat('en', { style: 'currency', currency: p.currency, minimumFractionDigits: Number.isInteger(p.amount) ? 0 : 2 }).format(p.amount);
 
 async function refreshPlan() {
-  try { plan = await api.billing(); renderPlan(); } catch { /* keep what we have */ }
+  try {
+    const was = plan && plan.plan;
+    plan = await api.billing(); renderPlan();
+    if (was !== plan.plan) renderPreview();
+  } catch { /* keep what we have */ }
 }
 
 function renderPlan() {
@@ -274,7 +283,7 @@ function planBodyHtml(p) {
     <p class="plan-usage"><b>${used} of ${p.limit}</b> free documents used this month. ${full ? 'You can make new ones again on' : 'The count starts again on'} ${longDate(p.resetsAt)}. Editing and downloading are always free.</p>
     <div class="plan-offer">
       <h3><span>Pro</span><span class="price">${esc(money(p.price))}<small> / month</small></span></h3>
-      <ul><li>Unlimited new invoices and receipts</li><li>Invite your team</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
+      <ul><li>Unlimited new invoices and receipts</li><li>No watermark on your documents</li><li>Invite your team</li><li>Repeating invoices, emailed for you</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
       ${action}
     </div>`;
 }
@@ -518,7 +527,30 @@ async function fontsReadyForExport() {
   return ok || confirm("The brand fonts haven't loaded, so this export would use plain fonts. Export anyway?");
 }
 
+// Saves the document (free for one already saved) and downloads the server's PDF or PNG.
+async function serverDownload(format) {
+  if (!doc.id) status('Saving it first: free downloads come from your saved documents…');
+  if (!(await saveDoc())) return;
+  status(`Preparing the ${format.toUpperCase()}…`);
+  try {
+    const res = await fetch(`/api/documents/${doc.id}/export/${format}`, { credentials: 'same-origin' });
+    if (!res.ok) {
+      let msg = `Server error (${res.status}).`;
+      try { msg = (await res.json()).error || msg; } catch { /* not JSON */ }
+      throw new Error(msg);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = `${fileBase()}.${format}`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status(`${format.toUpperCase()} downloaded. Upgrade to Pro to remove the watermark.`);
+  } catch (e) {
+    status('Not downloaded: ' + e.message);
+  }
+}
+
 async function downloadPdf() {
+  if (!plan) await refreshPlan();
+  if (marked()) return serverDownload('pdf');
   if (!(await fontsReadyForExport())) return;
   const inner = docEl.firstElementChild;
   $('#page-size').textContent = doc.layout === 'a4'
@@ -530,6 +562,8 @@ async function downloadPdf() {
 }
 
 async function downloadPng() {
+  if (!plan) await refreshPlan();
+  if (marked()) return serverDownload('png');
   status('Preparing image…');
   try {
     if (!(await fontsReadyForExport())) { status(''); return; }
@@ -726,7 +760,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 async function openDashboard() {
   if (!dashDialog.open) dashDialog.showModal();
   try {
-    dash = await api.dashboard();
+    const [d, r] = await Promise.all([api.dashboard(), api.listRecurring().catch(() => null)]);
+    dash = d; dash.recurring = r;
     renderDashboard();
   } catch (e) {
     $('#dash-body').innerHTML = `<p class="plan-note">${esc(e.message)}</p>`;
@@ -762,6 +797,7 @@ function renderDashboard() {
   $('#dash-body').innerHTML = `${tiles}
     <h3 class="dash-sub">Unpaid invoices</h3>
     ${rows ? `<ul class="dash-list">${rows}</ul>` : '<p class="plan-status">Nothing is owed right now. 🎉</p>'}
+    ${recurringHtml(dash.recurring)}
     <p class="plan-fine">An invoice counts as paid once receipts made from it (Record payment) add up to its total. Give invoices a due date to see which are late.</p>`;
 }
 async function loadDoc(id, btn) {
@@ -868,6 +904,123 @@ async function switchBusiness(a) {
   } catch (e) { a.disabled = false; teamNote = { text: e.message, good: false }; renderTeam(); }
 }
 
+// ---------- repeating invoices ----------
+// A schedule that makes a copy of this invoice every week, month, quarter or year (Pro).
+const repeatDialog = $('#repeat-dialog');
+const INTERVALS = { weekly: 'Every week', monthly: 'Every month', quarterly: 'Every 3 months', yearly: 'Every year' };
+const isoAdd = (iso, { days = 0, months = 0 }) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const t = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last)));
+  t.setUTCDate(t.getUTCDate() + days);
+  return t.toISOString().slice(0, 10);
+};
+const stepOf = { weekly: { days: 7 }, monthly: { months: 1 }, quarterly: { months: 3 }, yearly: { months: 12 } };
+// The first date in the schedule from this invoice's date that isn't in the past.
+function firstRepeat(interval) {
+  let d = doc.date || today();
+  for (let i = 0; i < 600 && d <= today(); i++) d = isoAdd(d, stepOf[interval]);
+  return d;
+}
+function daysBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+
+async function openRepeat() {
+  if (doc.type !== 'invoice') return;
+  repeatDialog.showModal();
+  const body = $('#repeat-body');
+  body.innerHTML = '<p class="plan-status">Loading…</p>';
+  let r;
+  try { r = await api.listRecurring(); } catch (e) { body.innerHTML = `<p class="plan-note">${esc(e.message)}</p>`; return; }
+  if (!r.available) {
+    body.innerHTML = `<div class="plan-offer"><p class="plan-status">Bill regular clients automatically: Eko Studio makes the invoice on the day and can email it to them. Repeating invoices are part of Pro.</p>
+      <button type="button" class="btn primary" data-action="repeat-upgrade">See Pro</button></div>`;
+    return;
+  }
+  const c = calc(doc);
+  const who = clientFor(doc.clientName);
+  const due = doc.dueDate && doc.date ? Math.max(0, daysBetween(doc.date, doc.dueDate)) : 7;
+  body.innerHTML = `
+    <form id="repeat-form" class="repeat-form" novalidate>
+      <p class="plan-status">A copy of this invoice${doc.clientName ? ` for <b>${esc(doc.clientName)}</b>` : ''} (${fmt(c.total, doc.currency)}) is made on each date, with the next number.</p>
+      <div class="grid2">
+        <label>How often<select name="interval">${Object.entries(INTERVALS).map(([k, v]) => `<option value="${k}"${k === 'monthly' ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>Next invoice on<input type="date" name="nextDate" min="${today()}" value="${firstRepeat('monthly')}" required></label>
+        <label>Due after (days)<input type="number" name="dueDays" min="0" max="365" inputmode="numeric" value="${due}" placeholder="No due date"></label>
+        <label>Stop after (optional)<input type="date" name="endDate"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="sendEmail" ${who && who.email ? 'checked' : ''}> Email each invoice to ${who && who.email ? esc(who.email) : 'the client'}</label>
+      <p class="hint" id="repeat-email-hint" ${who && who.email ? 'hidden' : ''}>${doc.clientName ? `Add ${esc(doc.clientName)}'s email in Clients to send it automatically.` : 'Give the invoice a client first.'}</p>
+      <p class="plan-note" id="repeat-error" role="alert" hidden></p>
+      <div class="actions"><button type="submit" class="btn primary">Start repeating</button></div>
+      <p class="plan-fine">Each invoice counts as a new document. Change or stop it any time from the Dashboard.</p>
+    </form>`;
+  const f = $('#repeat-form');
+  f.elements.interval.addEventListener('change', () => { f.elements.nextDate.value = firstRepeat(f.elements.interval.value); });
+  f.addEventListener('submit', (e) => { e.preventDefault(); saveRepeat(f); });
+}
+async function saveRepeat(f) {
+  const err = $('#repeat-error');
+  const due = f.elements.dueDays.value.trim();
+  const btn = $('[type=submit]', f);
+  btn.disabled = true;
+  try {
+    const r = await api.createRecurring({
+      template: toServer(doc),
+      interval: f.elements.interval.value,
+      nextDate: f.elements.nextDate.value,
+      endDate: f.elements.endDate.value,
+      dueDays: due === '' ? -1 : Math.round(Number(due)),
+      sendEmail: f.elements.sendEmail.checked,
+    });
+    const made = r.made ? `Made ${esc(r.lastNumber)} today. ` : '';
+    const next = r.active ? `The next one is on <b>${esc(niceDate(r.nextDate))}</b>.` : 'That was the last one.';
+    $('#repeat-body').innerHTML = `<p class="plan-note good" role="status">${made}${next}</p>
+      ${r.lastError ? `<p class="plan-note">${esc(r.lastError)}</p>` : ''}
+      <p class="plan-status">${esc(INTERVALS[r.interval])}${r.clientName ? ` for ${esc(r.clientName)}` : ''}. You'll find it under Repeating invoices in the Dashboard.</p>
+      <div class="actions"><button type="button" class="btn" data-action="open-dashboard-from-repeat">Open the Dashboard</button></div>`;
+    refreshSaved(); refreshPlan();
+  } catch (e) {
+    btn.disabled = false;
+    err.textContent = e.message; err.hidden = false;
+  }
+}
+function recurringHtml(list) {
+  if (!list || !list.items.length) return '';
+  const rows = list.items.map((r) => {
+    const state = !r.active
+      ? (r.endDate && r.nextDate > r.endDate ? '<span class="due none">Finished</span>' : '<span class="due none">Paused</span>')
+      : `<span class="due">Next ${esc(niceDate(r.nextDate))}</span>`;
+    return `<li>
+      <div class="meta">
+        <strong>${esc(r.clientName) || 'No client'}</strong>
+        <span>${esc(INTERVALS[r.interval])} · ${r.made} made${r.lastNumber ? ` · last ${esc(r.lastNumber)}` : ''}${r.sendEmail ? ' · emailed' : ''}</span>
+        ${r.lastError ? `<span class="warn">${esc(r.lastError)}</span>` : ''}
+      </div>
+      <div class="owed"><b>${fmt(r.total, r.currency)}</b>${state}</div>
+      <div class="row-actions">
+        ${r.active
+          ? `<button type="button" class="btn small ghost" data-action="recurring-pause" data-id="${r.id}">Pause</button>`
+          : (r.endDate && r.nextDate > r.endDate ? '' : `<button type="button" class="btn small" data-action="recurring-resume" data-id="${r.id}">Resume</button>`)}
+        <button type="button" class="icon-btn del" data-action="recurring-delete" data-id="${r.id}" aria-label="Delete the repeating invoice for ${esc(r.clientName)}">✕</button>
+      </div>
+    </li>`;
+  }).join('');
+  return `<h3 class="dash-sub">Repeating invoices</h3><ul class="dash-list">${rows}</ul>`;
+}
+async function recurringAction(a, act) {
+  a.disabled = true;
+  try {
+    if (act === 'recurring-delete') {
+      if (!confirm('Stop and delete this repeating invoice? Invoices it already made stay saved.')) { a.disabled = false; return; }
+      await api.deleteRecurring(+a.dataset.id);
+    } else {
+      await api.updateRecurring(+a.dataset.id, { active: act === 'recurring-resume' });
+    }
+  } catch (e) { status(e.message); }
+  openDashboard();
+}
+
 // ---------- saved drawer ----------
 const drawer = $('#drawer');
 let searchTimer = null;
@@ -942,6 +1095,10 @@ document.addEventListener('click', (e) => {
   else if (act === 'client-invoice') invoiceFor(+a.dataset.id);
   else if (act === 'open-dashboard') openDashboard();
   else if (act === 'open-team') openTeam();
+  else if (act === 'repeat') openRepeat();
+  else if (act === 'repeat-upgrade') { repeatDialog.close(); openPlan(); }
+  else if (act === 'open-dashboard-from-repeat') { repeatDialog.close(); openDashboard(); }
+  else if (act === 'recurring-pause' || act === 'recurring-resume' || act === 'recurring-delete') recurringAction(a, act);
   else if (act === 'team-remove') teamRemove(a);
   else if (act === 'team-cancel') teamCancel(a);
   else if (act === 'team-resend') { a.disabled = true; sendInvite(a.dataset.email); }

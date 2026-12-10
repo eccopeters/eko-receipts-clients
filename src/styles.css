@@ -320,3 +320,18 @@ button.who:hover { color: var(--ui-text); }
 .invite-form { display: flex; gap: 8px; margin: 14px 0 0; }
 .invite-form input { flex: 1; min-width: 0; }
 .btn.danger { color: #9B2C0C; }
+
+/* ---------- repeating invoices ---------- */
+.repeat-dialog { width: min(520px, calc(100vw - 24px)); }
+.repeat-form .grid2 { margin-top: 4px; }
+.dash-list .meta .warn { color: #9B2C0C; font-weight: 600; }
+
+/* Free plan: the browser's own Print would skip the server's watermarked PDF. */
+@media print {
+  body.wm-lock .layout, body.wm-lock .share-main { display: none !important; }
+  body.wm-lock::before {
+    content: "On the Free plan, use Download PDF to get a printable copy.";
+    display: block; padding: 48px; font: 600 18px/1.4 system-ui, sans-serif; color: #000;
+  }
+}
+.stage img.doc-picture { display: block; width: 100%; height: auto; margin: 0 auto; }

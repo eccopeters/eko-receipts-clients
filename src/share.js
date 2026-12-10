@@ -12,16 +12,38 @@ import { brandOf, brandFaces } from './brand.js';
 const $ = (s) => document.querySelector(s);
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
 const token = decodeURIComponent(location.pathname.split('/')[2] || '');
-let doc = null, biz = null;
+let doc = null, biz = null, picture = false;
 
 const status = (msg) => { $('#status').textContent = msg; };
 
+const exportUrl = (format, inline) => `/api/public/d/${encodeURIComponent(token)}/export/${format}${inline ? '?inline=1' : ''}`;
+
 function render() {
+  if (picture) return;
   const c = calc(doc);
   docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
   fit();
 }
+
+// A watermarked (Free plan) document is shown and downloaded as the server's picture of it.
+function showPicture() {
+  scaler.style.transform = 'none';
+  scaler.style.width = '100%';
+  stage.style.height = 'auto';
+  const img = document.createElement('img');
+  img.className = 'doc-picture';
+  img.alt = document.title;
+  img.onload = () => { img.style.maxWidth = img.naturalWidth / 2 + 'px'; }; // drawn at 2×
+  img.onerror = () => status("Couldn't load the document. Try again in a moment.");
+  img.src = exportUrl('png', true);
+  docEl.replaceChildren(img);
+  document.body.classList.add('wm-lock');
+}
+function serverDownload(format) {
+  const a = document.createElement('a'); a.href = exportUrl(format); a.download = `${fileBase()}.${format}`; a.click();
+}
 function fit() {
+  if (picture) return;
   const inner = docEl.firstElementChild; if (!inner) return;
   const s = Math.min(1, Math.max(200, stage.clientWidth - 32) / inner.offsetWidth);
   scaler.style.transform = `scale(${s})`;
@@ -33,6 +55,7 @@ const fileBase = () => `${doc.number || 'document'}${biz.name ? ' ' + biz.name :
 const fontsReady = () => ensureFonts(brandFaces(brandOf(biz)));
 
 async function downloadPdf() {
+  if (picture) return serverDownload('pdf');
   await fontsReady();
   const inner = docEl.firstElementChild;
   $('#page-size').textContent = doc.layout === 'a4'
@@ -44,6 +67,7 @@ async function downloadPdf() {
 }
 
 async function downloadPng() {
+  if (picture) return serverDownload('png');
   status('Preparing image…');
   try {
     await fontsReady();
@@ -79,6 +103,8 @@ async function start() {
   $('#share-from').textContent = `${kind} ${doc.number}${biz.name ? ' · ' + biz.name : ''} · ${fmt(amount, doc.currency)}`;
   $('#share-actions').hidden = false;
   $('#made-with').hidden = !data.madeWith;
+  picture = !!data.watermark;
+  if (picture) return showPicture();
   render();
   if (biz.logoVersion) {
     try { biz.logo = await dataUrl(`/public/d/${encodeURIComponent(token)}/logo?v=${biz.logoVersion}`); render(); } catch { /* shows the monogram instead */ }
