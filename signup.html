@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="description" content="Create a free Eko Studio account: 10 receipts a month, free.">
+  <meta name="theme-color" content="#1F140D">
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+</head>
+<body class="site auth">
+  <aside class="auth-art">
+    <a class="logo" href="/" aria-label="Eko Studios home"><img src="/assets/eko-horizontal-white.svg" alt="Eko Studios" width="123" height="48"></a>
+    <div class="quote">
+      <p>Look like the <span class="hand">big brand</span> you're becoming.</p>
+      <small>Invoice &amp; Receipt Studio</small>
+    </div>
+    <div class="rings" aria-hidden="true"></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="back" href="/">← Back to home</a>
+      <h1>Start for free</h1>
+      <p class="sub">Make 10 invoices and receipts a month free. No card needed.</p>
+
+      <form id="signup" novalidate>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="field-row">
+          <label class="field">
+            <span>Your name</span>
+            <input name="name" id="name" autocomplete="name" maxlength="120" required>
+          </label>
+          <label class="field">
+            <span>Business name</span>
+            <input name="businessName" id="businessName" autocomplete="organization" maxlength="120" required>
+          </label>
+        </div>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" id="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <span class="pw">
+            <input type="password" name="password" id="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="pw-hint" required>
+            <button type="button" data-toggle-pw aria-controls="password" aria-pressed="false">Show</button>
+          </span>
+          <span class="hint-text" id="pw-hint">At least 8 characters.</span>
+        </label>
+        <button class="cta primary" type="submit">Create my account</button>
+      </form>
+
+      <p class="auth-note">Already have an account? <a href="/login" data-keep-next>Sign in</a></p>
+    </div>
+  </main>
+
+  <script type="module" src="/src/signup.js"></script>
+</body>
+</html>

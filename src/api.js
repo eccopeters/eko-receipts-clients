@@ -38,6 +38,11 @@ export const api = {
   checkSession: () => request('GET', '/auth/me', undefined, { redirectOn401: false }),
   login: (email, password) => request('POST', '/auth/login', { email, password }, { redirectOn401: false }),
   logout: () => request('POST', '/auth/logout', undefined, { redirectOn401: false }),
+  signup: (data) => request('POST', '/auth/signup', data, { redirectOn401: false }),
+  verifyEmail: (token) => request('POST', '/auth/verify', { token }, { redirectOn401: false }),
+  resendVerification: () => request('POST', '/auth/resend-verification'),
+  forgotPassword: (email) => request('POST', '/auth/forgot', { email }, { redirectOn401: false }),
+  resetPassword: (token, password) => request('POST', '/auth/reset', { token, password }, { redirectOn401: false }),
   getSettings: () => request('GET', '/settings'),
   saveSettings: (s) => request('PUT', '/settings', s),
   listDocuments: (params = {}) => {

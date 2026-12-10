@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirm your email — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1F140D">
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+</head>
+<body class="site auth">
+  <aside class="auth-art">
+    <a class="logo" href="/" aria-label="Eko Studios home"><img src="/assets/eko-horizontal-white.svg" alt="Eko Studios" width="123" height="48"></a>
+    <div class="quote">
+      <p>Every job deserves a receipt that says <span class="hand">thank you</span> in style.</p>
+      <small>Invoice &amp; Receipt Studio</small>
+    </div>
+    <div class="rings" aria-hidden="true"></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <section id="checking" data-panel>
+        <h1>Confirming your email…</h1>
+        <p class="sub">This only takes a moment.</p>
+      </section>
+      <section id="done" data-panel hidden>
+        <div class="big-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+        <h1>Email confirmed</h1>
+        <p class="sub"><strong id="done-email"></strong> is confirmed. You're all set.</p>
+        <a class="cta primary" href="/app">Open the studio</a>
+      </section>
+      <section id="failed" data-panel hidden>
+        <div class="big-icon bad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6M12 17h.01"/></svg></div>
+        <h1>That link didn't work</h1>
+        <p class="sub" id="failed-why">It may have expired or already been used.</p>
+        <a class="cta primary" href="/app">Go to the studio</a>
+        <p class="fine">You can send a new confirmation email from the banner at the top of the studio.</p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/src/verify.js"></script>
+</body>
+</html>

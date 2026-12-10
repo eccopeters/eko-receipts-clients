@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose a new password — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1F140D">
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+</head>
+<body class="site auth">
+  <aside class="auth-art">
+    <a class="logo" href="/" aria-label="Eko Studios home"><img src="/assets/eko-horizontal-white.svg" alt="Eko Studios" width="123" height="48"></a>
+    <div class="quote">
+      <p>A fresh <span class="hand">start</span>, and back to business.</p>
+      <small>Invoice &amp; Receipt Studio</small>
+    </div>
+    <div class="rings" aria-hidden="true"></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <section id="choose" data-panel>
+        <h1>Choose a new password</h1>
+        <p class="sub">You'll be signed in straight after, and signed out everywhere else.</p>
+        <form id="reset" novalidate>
+          <p class="form-error" role="alert" hidden></p>
+          <label class="field">
+            <span>New password</span>
+            <span class="pw">
+              <input type="password" name="password" id="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="pw-hint" required>
+              <button type="button" data-toggle-pw aria-controls="password" aria-pressed="false">Show</button>
+            </span>
+            <span class="hint-text" id="pw-hint">At least 8 characters.</span>
+          </label>
+          <button class="cta primary" type="submit">Save and sign in</button>
+        </form>
+      </section>
+      <section id="missing" data-panel hidden>
+        <div class="big-icon bad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6M12 17h.01"/></svg></div>
+        <h1>That link isn't complete</h1>
+        <p class="sub">Open the link from the email again, or ask for a new one.</p>
+        <a class="cta primary" href="/forgot">Send a new link</a>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/src/reset.js"></script>
+</body>
+</html>

@@ -385,6 +385,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'duplicate') duplicate();
   else if (act === 'export-json') exportJson();
   else if (act === 'sign-out') signOut();
+  else if (act === 'resend-verification') resendVerification(a);
   else if (act === 'retry-fonts') { status('Loading fonts…'); ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); status(ok ? 'Brand fonts loaded.' : 'Fonts still not loading.'); }); }
 });
 document.addEventListener('keydown', (e) => {
@@ -399,12 +400,27 @@ async function signOut() {
   location.href = '/login';
 }
 
+async function resendVerification(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api.resendVerification();
+    if (r && r.alreadyVerified) { $('#verify-banner').hidden = true; return; }
+    btn.textContent = 'Sent! Check your inbox';
+  } catch (e) {
+    btn.textContent = e.message;
+  }
+}
+
 async function start() {
   // Nothing loads until we know who is signed in; a 401 sends the browser to /login.
   let user, business;
   try { ({ user, business } = await api.me()); } catch (e) { if (e.status !== 401) { document.documentElement.classList.remove('auth-pending'); status(e.message); } return; }
   $('#who').textContent = business ? business.name : (user.name || user.email);
   $('#who').title = `Signed in as ${user.email}`;
+  if (user.emailVerified === false) {
+    $('#verify-email').textContent = user.email;
+    $('#verify-banner').hidden = false;
+  }
   document.documentElement.classList.remove('auth-pending');
 
   window.EkoStudio = { calc: () => calc(doc), get doc() { return doc; } };
