@@ -223,3 +223,16 @@ body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-
 .price-card .cta { align-self: flex-start; }
 .price-card.pro .cta.primary { background: var(--orange); color: var(--ink); box-shadow: 0 6px 0 var(--cream); }
 @media (max-width: 700px) { .prices { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Terms and Privacy ---------- */
+.legal { max-width: 760px; padding-block: 48px 72px; line-height: 1.65; font-size: 16px; }
+.legal h1 { font-size: clamp(32px, 5vw, 44px); line-height: 1.1; margin: 0 0 6px; }
+.legal .updated { color: var(--muted); margin: 0 0 28px; }
+.legal h2 { font-size: 20px; margin: 36px 0 8px; }
+.legal ul { padding-left: 22px; }
+.legal li { margin: 6px 0; }
+.legal a { color: var(--orange-deep, #C2410C); font-weight: 600; }
+.legal code { font-size: .92em; background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; }
+.foot-links { display: flex; gap: 18px; }
+.foot-links a { color: inherit; font-weight: 600; text-decoration: none; }
+.foot-links a:hover { text-decoration: underline; }
