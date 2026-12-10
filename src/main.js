@@ -79,9 +79,13 @@ async function fillNumber() {
 
 // ---------- preview ----------
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
+// Free plan: new documents, and saved ones made on Free, carry the watermark.
+// Their PDFs and PNGs are made by the server so the watermark is part of the picture.
+const marked = () => !!plan && plan.plan !== 'pro' && (!doc.id || !!doc.watermark);
 function renderPreview() {
   const c = calc(doc);
-  const opts = { watermark: !!plan && plan.plan !== 'pro' };
+  const opts = { watermark: marked() };
+  document.body.classList.toggle('wm-lock', marked());
   docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
   fitPreview();
   renderTotals(c);
@@ -518,13 +522,35 @@ function duplicate() {
 const fileBase = () => `${doc.number || 'document'}${doc.clientName ? ' ' + doc.clientName : ''}`.replace(/[^\w\- ]+/g, '').trim();
 
 async function fontsReadyForExport() {
-  if (!plan) { await refreshPlan(); renderPreview(); }
   const ok = await brandFonts();
   $('#font-warn').hidden = ok;
   return ok || confirm("The brand fonts haven't loaded, so this export would use plain fonts. Export anyway?");
 }
 
+// Saves the document (free for one already saved) and downloads the server's PDF or PNG.
+async function serverDownload(format) {
+  if (!doc.id) status('Saving it first: free downloads come from your saved documents…');
+  if (!(await saveDoc())) return;
+  status(`Preparing the ${format.toUpperCase()}…`);
+  try {
+    const res = await fetch(`/api/documents/${doc.id}/export/${format}`, { credentials: 'same-origin' });
+    if (!res.ok) {
+      let msg = `Server error (${res.status}).`;
+      try { msg = (await res.json()).error || msg; } catch { /* not JSON */ }
+      throw new Error(msg);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a'); a.href = url; a.download = `${fileBase()}.${format}`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status(`${format.toUpperCase()} downloaded. Upgrade to Pro to remove the watermark.`);
+  } catch (e) {
+    status('Not downloaded: ' + e.message);
+  }
+}
+
 async function downloadPdf() {
+  if (!plan) await refreshPlan();
+  if (marked()) return serverDownload('pdf');
   if (!(await fontsReadyForExport())) return;
   const inner = docEl.firstElementChild;
   $('#page-size').textContent = doc.layout === 'a4'
@@ -536,6 +562,8 @@ async function downloadPdf() {
 }
 
 async function downloadPng() {
+  if (!plan) await refreshPlan();
+  if (marked()) return serverDownload('png');
   status('Preparing image…');
   try {
     if (!(await fontsReadyForExport())) { status(''); return; }
