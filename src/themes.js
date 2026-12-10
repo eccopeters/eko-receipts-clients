@@ -11,6 +11,12 @@ export const THEMES = [
   { id: 'till', name: 'Till roll', design: true, layout: 'slip', blurb: 'A long shop receipt over your colour' },
   { id: 'ticket', name: 'Ticket', design: true, layout: 'slip', blurb: 'A travel-pass ticket with a tear-off stub' },
   { id: 'riso', name: 'Riso print', design: true, layout: 'slip', blurb: 'Typewritten, two inks, tape and a paper clip' },
+  { id: 'swiss', name: 'Swiss grid', design: true, layout: 'a4', blurb: 'Big plain type on a strict grid, one bold circle' },
+  { id: 'ledger', name: 'Ledger book', design: true, layout: 'a4', blurb: 'A receipt-book page filled in by hand, with a stamp' },
+  { id: 'bento', name: 'Bento', design: true, layout: 'a4', blurb: 'Rounded tiles: total on ink, status in your colour' },
+  { id: 'terminal', name: 'Terminal', design: true, layout: 'slip', blurb: 'Printed by a command in a dark terminal' },
+  { id: 'kraft', name: 'Kraft tag', design: true, layout: 'slip', blurb: 'A shipping tag on kraft paper, tied with string' },
+  { id: 'airmail', name: 'Airmail', design: true, layout: 'slip', blurb: 'A typed letter on striped airmail paper' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",
