@@ -215,3 +215,20 @@
   position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
   background-color: var(--orange); background-image: radial-gradient(rgba(255,255,255,.30) 1.6px, transparent 1.9px); background-size: 22px 22px;
 }
+
+/* ---------- Free plan watermark ---------- */
+.doc .watermark { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
+.doc .wm-tile {
+  position: absolute; left: -40%; top: -20%; width: 180%; height: 140%;
+  display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; gap: 120px 80px;
+  transform: rotate(-30deg);
+}
+.doc .wm-tile span {
+  font-family: var(--font-head); font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: .02em; white-space: nowrap;
+  color: rgba(40, 24, 16, .07);
+}
+.doc .wm-foot {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 12px; text-align: center;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .04em;
+  color: rgba(40, 24, 16, .62); background: rgba(255, 250, 243, .88);
+}

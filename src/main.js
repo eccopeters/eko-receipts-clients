@@ -81,7 +81,8 @@ async function fillNumber() {
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
 function renderPreview() {
   const c = calc(doc);
-  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
+  const opts = { watermark: !!plan && plan.plan !== 'pro' };
+  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
   fitPreview();
   renderTotals(c);
 }
@@ -234,7 +235,11 @@ const longDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'nume
 const money = (p) => new Intl.NumberFormat('en', { style: 'currency', currency: p.currency, minimumFractionDigits: Number.isInteger(p.amount) ? 0 : 2 }).format(p.amount);
 
 async function refreshPlan() {
-  try { plan = await api.billing(); renderPlan(); } catch { /* keep what we have */ }
+  try {
+    const was = plan && plan.plan;
+    plan = await api.billing(); renderPlan();
+    if (was !== plan.plan) renderPreview();
+  } catch { /* keep what we have */ }
 }
 
 function renderPlan() {
@@ -274,7 +279,7 @@ function planBodyHtml(p) {
     <p class="plan-usage"><b>${used} of ${p.limit}</b> free documents used this month. ${full ? 'You can make new ones again on' : 'The count starts again on'} ${longDate(p.resetsAt)}. Editing and downloading are always free.</p>
     <div class="plan-offer">
       <h3><span>Pro</span><span class="price">${esc(money(p.price))}<small> / month</small></span></h3>
-      <ul><li>Unlimited new invoices and receipts</li><li>Invite your team</li><li>Repeating invoices, emailed for you</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
+      <ul><li>Unlimited new invoices and receipts</li><li>No watermark on your documents</li><li>Invite your team</li><li>Repeating invoices, emailed for you</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
       ${action}
     </div>`;
 }
@@ -513,6 +518,7 @@ function duplicate() {
 const fileBase = () => `${doc.number || 'document'}${doc.clientName ? ' ' + doc.clientName : ''}`.replace(/[^\w\- ]+/g, '').trim();
 
 async function fontsReadyForExport() {
+  if (!plan) { await refreshPlan(); renderPreview(); }
   const ok = await brandFonts();
   $('#font-warn').hidden = ok;
   return ok || confirm("The brand fonts haven't loaded, so this export would use plain fonts. Export anyway?");

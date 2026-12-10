@@ -36,7 +36,7 @@ function receiptSummary(c, cur) {
 const noteHtml = (d) => d.noteShow && (d.noteBadge || d.noteText)
   ? `<div class="note">${d.noteBadge ? `<span class="pill">${esc(d.noteBadge)}</span>` : ''}<span class="txt">${esc(d.noteText)}</span></div>` : '';
 
-export function renderSlip(d, c, biz) {
+function slipHtml(d, c, biz) {
   const b = brandOf(biz);
   const cur = d.currency, st = statusFor(d, c), isInv = d.type === 'invoice';
   const title = isInv ? 'Invoice' : 'Receipt';
@@ -102,7 +102,7 @@ export function renderSlip(d, c, biz) {
   </div>`;
 }
 
-export function renderA4(d, c, biz) {
+function a4Html(d, c, biz) {
   const b = brandOf(biz);
   const cur = d.currency, st = statusFor(d, c), isInv = d.type === 'invoice';
   const title = isInv ? 'Invoice' : 'Receipt';
@@ -160,3 +160,13 @@ export function renderA4(d, c, biz) {
   </div>`;
 }
 
+
+// Free plan: a faint diagonal mark across the page and a line at the foot.
+// It is part of the document, so it shows on screen, in the PDF and in the PNG.
+const WATERMARK = `<div class="watermark" aria-hidden="true">
+    <div class="wm-tile">${'<span>Eko Studio · Free</span>'.repeat(12)}</div>
+    <div class="wm-foot">Made with Eko Studio · receipts.ekopeters.com.ng</div>
+  </div>`;
+const withMark = (html, on) => (on ? html.replace(/<\/div>\s*$/, WATERMARK + '</div>') : html);
+export const renderSlip = (d, c, biz, opts = {}) => withMark(slipHtml(d, c, biz), opts.watermark);
+export const renderA4 = (d, c, biz, opts = {}) => withMark(a4Html(d, c, biz), opts.watermark);

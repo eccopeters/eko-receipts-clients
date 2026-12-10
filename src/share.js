@@ -12,13 +12,14 @@ import { brandOf, brandFaces } from './brand.js';
 const $ = (s) => document.querySelector(s);
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
 const token = decodeURIComponent(location.pathname.split('/')[2] || '');
-let doc = null, biz = null;
+let doc = null, biz = null, madeWith = false;
 
 const status = (msg) => { $('#status').textContent = msg; };
 
 function render() {
   const c = calc(doc);
-  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
+  const opts = { watermark: madeWith };
+  docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
   fit();
 }
 function fit() {
@@ -78,7 +79,8 @@ async function start() {
   document.title = `${kind} ${doc.number}${biz.name ? ' from ' + biz.name : ''}`;
   $('#share-from').textContent = `${kind} ${doc.number}${biz.name ? ' · ' + biz.name : ''} · ${fmt(amount, doc.currency)}`;
   $('#share-actions').hidden = false;
-  $('#made-with').hidden = !data.madeWith;
+  madeWith = !!data.madeWith;
+  $("#made-with").hidden = !madeWith;
   render();
   if (biz.logoVersion) {
     try { biz.logo = await dataUrl(`/public/d/${encodeURIComponent(token)}/logo?v=${biz.logoVersion}`); render(); } catch { /* shows the monogram instead */ }
