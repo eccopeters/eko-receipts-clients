@@ -22,10 +22,16 @@
       <button type="button" class="btn ghost" data-action="toggle-clients">Clients</button>
       <button type="button" class="btn ghost" data-action="toggle-saved">Saved <span id="saved-count" class="count">0</span></button>
       <button type="button" class="btn ghost plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
-      <span class="who" id="who"></span>
+      <button type="button" class="who" id="who" data-action="open-team" aria-haspopup="dialog"></button>
       <button type="button" class="btn ghost" data-action="sign-out">Sign out</button>
     </div>
   </header>
+
+  <dialog class="plan-dialog team-dialog" id="team-dialog" aria-labelledby="team-title">
+    <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
+    <h2 id="team-title">Team</h2>
+    <div id="team-body"><p class="plan-status">Loading…</p></div>
+  </dialog>
 
   <dialog class="plan-dialog dash-dialog" id="dash-dialog" aria-labelledby="dash-title">
     <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
