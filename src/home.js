@@ -11,7 +11,7 @@ import { renderSlip, renderA4 } from './templates.js';
 import { brandOf, brandFaces } from './brand.js';
 import { tilesHtml, unpaidHtml, recurringHtml } from './dashboard.js';
 import { setupDone, markSetupDone, setupSteps } from './setup.js';
-import { SEASONS, inSeason, seasonThemes } from './themes.js';
+import { SEASONS, inSeason, seasonThemes, designThemes } from './themes.js';
 import { sampleDoc, newDocUrl, fitInto } from './samples.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -223,23 +223,33 @@ function drawSetup() {
   $('#setup-go').href = '/welcome' + left[0].hash;
 }
 
-// From 1 December to 6 January the Christmas templates get their own row, drawn in the user's brand.
-function drawSeason() {
-  const themes = Object.keys(SEASONS).filter((id) => inSeason(id)).flatMap(seasonThemes);
-  $('#season').hidden = !themes.length;
+// Template rows: the full designs all year, and the Christmas templates from 1 December to
+// 6 January. Each card is drawn in the user's own brand and opens a new document in that look.
+function drawRow(section, row, themes, preview) {
+  $(section).hidden = !themes.length;
   if (!themes.length) return;
-  const row = $('#season-row');
-  row.innerHTML = themes.map((t) => `<li class="season-card">
-      <a class="thumb" href="${newDocUrl('receipt', 'slip', t.id)}" aria-label="New ${esc(t.name)} receipt"><div class="thumb-scaler"></div></a>
+  const el = $(row);
+  const layoutOf = (t) => (t.design ? t.layout : null);
+  el.innerHTML = themes.map((t) => {
+    const [type, layout] = preview(t);
+    return `<li class="season-card">
+      <a class="thumb" href="${newDocUrl(type, layout, t.id)}" aria-label="New ${esc(t.name)} ${type}"><div class="thumb-scaler"></div></a>
       <div class="card-meta"><strong>${esc(t.name)}</strong><span>${esc(t.blurb)}</span>
-        <span class="season-links"><a href="${newDocUrl('receipt', 'slip', t.id)}">Receipt</a><a href="${newDocUrl('invoice', 'a4', t.id)}">Invoice</a></span></div>
-    </li>`).join('');
+        <span class="season-links"><a href="${newDocUrl('receipt', layoutOf(t) || 'slip', t.id)}">Receipt</a><a href="${newDocUrl('invoice', layoutOf(t) || 'a4', t.id)}">Invoice</a></span></div>
+    </li>`;
+  }).join('');
   const name = biz.name || 'Your business';
-  row.querySelectorAll('li').forEach((li, i) => {
-    const d = sampleDoc(biz, 'receipt', 'slip', themes[i].id);
-    li.querySelector('.thumb-scaler').innerHTML = renderSlip(d, calc(d), { ...biz, name });
+  el.querySelectorAll('li').forEach((li, i) => {
+    const [type, layout] = preview(themes[i]);
+    const d = sampleDoc(biz, type, layout, themes[i].id);
+    li.querySelector('.thumb-scaler').innerHTML = (layout === 'a4' ? renderA4 : renderSlip)(d, calc(d), { ...biz, name });
     fitInto(li.querySelector('.thumb'));
   });
+}
+function drawTemplateRows() {
+  drawRow('#season', '#season-row', Object.keys(SEASONS).filter((id) => inSeason(id)).flatMap(seasonThemes), () => ['receipt', 'slip']);
+  // A4 designs show an invoice, slip designs a receipt.
+  drawRow('#designs', '#designs-row', designThemes(), (t) => (t.layout === 'a4' ? ['invoice', 'a4'] : ['receipt', 'slip']));
 }
 
 async function loadBrand() {
@@ -268,7 +278,7 @@ async function start() {
 
   // The pictures need the brand and the plan (for the watermark); draw them once both are known.
   businessId = business ? business.id : 0;
-  const ready = Promise.all([loadBrand().then(() => { drawSetup(); drawSeason(); }), loadPlan()]);
+  const ready = Promise.all([loadBrand().then(() => { drawSetup(); drawTemplateRows(); }), loadPlan()]);
   loadDashboard();
   loadRecurring();
   await ready;

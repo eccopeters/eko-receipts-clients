@@ -9,7 +9,7 @@ import { renderSlip, renderA4 } from './templates.js';
 import { paletteFromImage } from './logocolors.js';
 import { prepareLogo, loadPixels, findBackground, cutoutFrom } from './bgremove.js';
 import { INTERVALS } from './dashboard.js';
-import { THEMES, SEASONS, themeOf, inSeason } from './themes.js';
+import { THEMES, SEASONS, themeOf, inSeason, fitsLayout } from './themes.js';
 import { DEFAULT_COLOR, QUICK_COLORS, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
 
 // ---------- helpers ----------
@@ -441,16 +441,18 @@ function fillForm() {
   applyVisibility();
   renderPreview();
 }
-// Templates on offer: the plain look, and seasonal ones while their season is on
-// (or when this document already uses one).
+// Templates on offer: the plain look, the full designs, and seasonal ones while their
+// season is on (or when this document already uses one). A design is drawn for one
+// layout, so its caption says which.
 function renderTemplatePicks() {
   const cur = themeOf(doc.template).id;
   const list = THEMES.filter((t) => !t.season || inSeason(t.season) || t.id === cur);
   const brand = normalizeColor(biz.brandColor) || DEFAULT_COLOR;
-  $('#tpl-picks').innerHTML = list.map((t) => `<label class="tpl-pick" title="${esc(t.blurb)}">
+  const caption = (t) => (t.season ? SEASONS[t.season].name : t.design ? (t.layout === 'a4' ? 'A4 page' : 'Slip') : '');
+  $('#tpl-picks').innerHTML = list.map((t) => `<label class="tpl-pick${t.design ? ' is-design' : ''}" title="${esc(t.blurb)}">
       <input type="radio" name="template" value="${t.id}"${t.id === cur ? ' checked' : ''}>
-      <span class="tp-sw${t.season ? ' xmas' : ''}" style="background-color:${esc(t.color || brand)}" aria-hidden="true"></span>
-      <span>${esc(t.name)}${t.season ? `<small>${esc(SEASONS[t.season].name)}</small>` : ''}</span>
+      <span class="tp-sw${t.season ? ' xmas' : ''}${t.design ? ' tp-' + t.id : ''}" style="--sw:${esc(t.color || brand)};background-color:${esc(t.color || brand)}" aria-hidden="true"></span>
+      <span>${esc(t.name)}${caption(t) ? `<small>${caption(t)}</small>` : ''}</span>
     </label>`).join('');
 }
 
@@ -514,8 +516,22 @@ form.addEventListener('input', (e) => {
     return changed();
   }
   if (t.name === 'type') return switchType(t.value);
-  if (t.name === 'layout') { doc.layout = t.value; applyVisibility(); return changed(); }
-  if (t.name === 'template') { doc.template = t.value; return changed(); }
+  if (t.name === 'layout') {
+    doc.layout = t.value;
+    // A design drawn for the other layout gives way to the plain look.
+    if (!fitsLayout(themeOf(doc.template), doc.layout)) { doc.template = ''; renderTemplatePicks(); }
+    applyVisibility(); return changed();
+  }
+  if (t.name === 'template') {
+    doc.template = t.value;
+    const th = themeOf(t.value);
+    if (th.design && th.layout !== doc.layout) {
+      doc.layout = th.layout;
+      $$('input[name="layout"]').forEach((r) => { r.checked = r.value === doc.layout; });
+      applyVisibility();
+    }
+    return changed();
+  }
   if (t.name === 'tilt') doc.tilt = t.checked;
   else if (t.name === 'noteShow') { doc.noteShow = t.checked; applyVisibility(); }
   else if (t.name && t.name.startsWith('b_')) { biz[t.name.slice(2)] = t.value; queueBizSave(); }
@@ -1153,7 +1169,10 @@ async function openFromUrl() {
     const layout = q.get('layout');
     const tpl = q.get('template') || '';
     if (layout === 'slip' || layout === 'a4') doc.layout = layout;
-    if (tpl && themeOf(tpl).id === tpl) doc.template = tpl;
+    if (tpl && themeOf(tpl).id === tpl) {
+      doc.template = tpl;
+      if (themeOf(tpl).design) doc.layout = themeOf(tpl).layout;
+    }
     saveDraft(); fillForm();
     return;
   }

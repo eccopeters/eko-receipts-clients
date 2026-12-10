@@ -13,7 +13,7 @@ import { DEFAULT_COLOR, QUICK_COLORS, normalizeColor, brandOf, brandFaces } from
 import { paletteFromImage } from './logocolors.js';
 import { prepareLogo, cutoutFrom } from './bgremove.js';
 import { sampleDoc, newDocUrl, fitInto } from './samples.js';
-import { SEASONS, inSeason, seasonThemes } from './themes.js';
+import { SEASONS, inSeason, seasonThemes, designThemes } from './themes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -237,8 +237,11 @@ function drawGrid(grid, styles) {
     fitInto($('.thumb', li));
   });
 }
+// The full designs: A4 ones shown as an invoice, slip ones as a receipt.
+const designStyles = () => designThemes().map((t) => ({ type: t.layout === 'a4' ? 'invoice' : 'receipt', layout: t.layout, template: t.id, name: t.name, sub: t.blurb }));
 function drawTemplates() {
   drawGrid($('#tpl-grid'), STYLES);
+  drawGrid($('#design-grid'), designStyles());
   const seasonal = seasonStyles();
   $('#season-tpl').hidden = !seasonal.length;
   if (seasonal.length) drawGrid($('#season-grid'), seasonal);

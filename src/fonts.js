@@ -25,6 +25,9 @@ import '@fontsource/archivo/900-italic.css';
 import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import '@fontsource/kalam/700.css';
+// The typewriter face of the riso design (designs.js).
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -33,6 +36,7 @@ import '@fontsource/inter/700.css';
 // Faces every document uses whatever its brand; brand.js adds the brand's own.
 export const FONT_FACES = [
   '400 16px "JetBrains Mono"', '700 16px "JetBrains Mono"', '800 16px "JetBrains Mono"',
+  '400 16px Inter', '600 16px Inter', '700 16px Inter', '400 16px "Courier Prime"', '700 16px "Courier Prime"',
 ];
 
 const loads = new Map();

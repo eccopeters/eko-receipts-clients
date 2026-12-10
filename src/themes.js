@@ -4,6 +4,13 @@
 
 export const THEMES = [
   { id: '', name: 'Classic', blurb: 'Your everyday look' },
+  // Full designs (designs.js): each is drawn for one layout, and choosing it switches to that layout.
+  { id: 'block', name: 'Colour block', design: true, layout: 'a4', blurb: 'Ink header, colour cards and a signature' },
+  { id: 'midnight', name: 'Midnight', design: true, layout: 'a4', blurb: 'Black page, big type, contour lines' },
+  { id: 'ink-engraving', name: 'Ink engraving', design: true, layout: 'a4', blurb: 'Pale paper and an engraved spray in your ink' },
+  { id: 'till', name: 'Till roll', design: true, layout: 'slip', blurb: 'A long shop receipt over your colour' },
+  { id: 'ticket', name: 'Ticket', design: true, layout: 'slip', blurb: 'A travel-pass ticket with a tear-off stub' },
+  { id: 'riso', name: 'Riso print', design: true, layout: 'slip', blurb: 'Typewritten, two inks, tape and a paper clip' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",
@@ -32,6 +39,9 @@ export function inSeason(season, date) {
   return s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to;
 }
 export const seasonThemes = (season) => THEMES.filter((t) => t.season === season);
+export const designThemes = () => THEMES.filter((t) => t.design);
+// Whether a template can be drawn on this layout: designs have one, decorations fit both.
+export const fitsLayout = (t, layout) => !t.design || t.layout === layout;
 
 // ---------- drawings ----------
 const GREEN = '#1E6B3A', BERRY = '#C8102E', GOLD = '#D4A017';

@@ -1,8 +1,9 @@
 // The two document designs: the orange receipt slip and the A4 page,
-// with an optional seasonal template drawn over them (themes.js).
+// with an optional seasonal template drawn over them (themes.js), or a full design (designs.js).
 import { CURRENCIES, fmt, num, amountWords, niceDate, esc } from './calc.js';
 import { brandOf, docStyle, logoHtml, markHtml, initials } from './brand.js';
 import { themeOf, decorations } from './themes.js';
+import { DESIGNS, statusFor } from './designs.js';
 
 // A template may bring its own colour (holly red, sale green); the logo, fonts and name stay.
 const lookOf = (d, biz) => {
@@ -21,11 +22,6 @@ function teeth(w, step, depth, up, color) {
 }
 
 // ---------- templates ----------
-function statusFor(d, c) {
-  if (d.type === 'invoice') return { sticker: 'PAYMENT DUE', stamp: 'UNPAID', sub: (d.due ? 'DUE ' + d.due : 'DUE').toUpperCase(), band: 'TOTAL DUE', bandAmt: c.total };
-  if (c.total > 0 && c.balance === 0) return { sticker: 'ALL PAID UP', stamp: 'PAID', sub: 'IN FULL', band: 'TOTAL PAID', bandAmt: c.paidNow };
-  return { sticker: `${c.pct}% PAID`, stamp: 'PART PAID', sub: 'BALANCE DUE', band: 'AMOUNT PAID', bandAmt: c.paidNow };
-}
 function sumsHtml(c, cur) {
   if (!c.discount && !c.tax) return '';
   let h = `<div><span>Subtotal</span><span class="money">${fmt(c.subtotal, cur)}</span></div>`;
@@ -182,5 +178,7 @@ const WATERMARK = `<div class="watermark" aria-hidden="true">
     <div class="wm-foot">Made with Eko Studio · receipts.ekopeters.com.ng</div>
   </div>`;
 const withMark = (html, on) => (on ? html.replace(/<\/div>\s*$/, WATERMARK + '</div>') : html);
-export const renderSlip = (d, c, biz, opts = {}) => withMark(slipHtml(d, c, biz), opts.watermark);
-export const renderA4 = (d, c, biz, opts = {}) => withMark(a4Html(d, c, biz), opts.watermark);
+// A full design (designs.js) draws the whole document; otherwise the layout's own design does.
+const draw = (own, d, c, biz, opts) => withMark((DESIGNS[d.template] || own)(d, c, biz), opts.watermark);
+export const renderSlip = (d, c, biz, opts = {}) => draw(slipHtml, d, c, biz, opts);
+export const renderA4 = (d, c, biz, opts = {}) => draw(a4Html, d, c, biz, opts);
