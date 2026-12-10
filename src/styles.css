@@ -335,3 +335,4 @@ button.who:hover { color: var(--ui-text); }
   }
 }
 .stage img.doc-picture { display: block; width: 100%; height: auto; margin: 0 auto; }
+.link-btn { font: inherit; font-weight: 700; color: var(--orange-deep); background: none; border: 0; padding: 0 2px; cursor: pointer; text-decoration: underline; }

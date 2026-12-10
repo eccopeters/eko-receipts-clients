@@ -11,14 +11,14 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">
+    <a class="brand" href="/home">
       <img src="/assets/eko-mark-orange.svg" alt="" width="28" height="28">
       <span><strong>Eko Studios</strong> Invoice &amp; Receipt Studio</span>
     </a>
     <div class="topbar-actions">
       <button type="button" class="btn ghost" data-action="new-invoice">New invoice</button>
       <button type="button" class="btn ghost" data-action="new-receipt">New receipt</button>
-      <button type="button" class="btn ghost" data-action="open-dashboard">Dashboard</button>
+      <a class="btn ghost" href="/home">Home</a>
       <button type="button" class="btn ghost" data-action="toggle-clients">Clients</button>
       <button type="button" class="btn ghost" data-action="toggle-saved">Saved <span id="saved-count" class="count">0</span></button>
       <button type="button" class="btn ghost plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
@@ -37,12 +37,6 @@
     <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
     <h2 id="team-title">Team</h2>
     <div id="team-body"><p class="plan-status">Loading…</p></div>
-  </dialog>
-
-  <dialog class="plan-dialog dash-dialog" id="dash-dialog" aria-labelledby="dash-title">
-    <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
-    <h2 id="dash-title">Dashboard</h2>
-    <div id="dash-body"><p class="plan-status">Loading…</p></div>
   </dialog>
 
   <dialog class="plan-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
@@ -152,9 +146,10 @@
             <div class="logo-actions">
               <div class="logo-buttons">
                 <label class="btn small file-btn">Upload logo<input type="file" id="logo-file" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+                <button type="button" class="btn ghost small" data-action="logo-cutout" id="logo-cutout" hidden>Remove background</button>
                 <button type="button" class="btn ghost small" data-action="remove-logo" id="logo-remove" hidden>Remove</button>
               </div>
-              <p class="hint">PNG, JPEG, WebP or SVG, up to 512 KB. A see-through background looks best.</p>
+              <p class="hint">PNG, JPEG, WebP or SVG. A plain background is taken off for you.</p>
             </div>
           </div>
           <div class="grid2">
@@ -164,6 +159,10 @@
                 <input type="color" name="br_color" aria-labelledby="brand-color-label">
                 <input name="br_colorHex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Brand colour as a hex code" placeholder="#FF751F">
               </div>
+            </div>
+            <div class="field-group" id="logo-colors" hidden>
+              <span class="field-label">From your logo</span>
+              <div class="swatches" id="logo-swatches"></div>
             </div>
             <div class="field-group">
               <span class="field-label">Quick picks</span>

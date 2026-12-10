@@ -5,12 +5,12 @@ import './site.css';
 
 export const $ = (s, r = document) => r.querySelector(s);
 
-/** The page to go to afterwards: ?next= when it's on this site, otherwise the studio. */
+/** The page to go to afterwards: ?next= when it's on this site, otherwise the home page. */
 export function nextPage() {
   const next = new URLSearchParams(location.search).get('next') || '';
   const authPages = ['/login', '/signup', '/forgot', '/reset', '/verify'];
   const ok = next.startsWith('/') && !next.startsWith('//') && !authPages.some((p) => next.startsWith(p));
-  return ok ? next : '/app';
+  return ok ? next : '/home';
 }
 
 /** Keeps ?next= on links between the sign-in pages. */

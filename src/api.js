@@ -69,6 +69,11 @@ export const api = {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
     return request('GET', '/documents' + (q.toString() ? '?' + q : ''));
   },
+  /** Newest first, with items, for the home page: { documents, more }. */
+  recentDocuments: (params = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
+    return request('GET', '/documents/recent?' + q);
+  },
   getDocument: (id) => request('GET', `/documents/${id}`),
   createDocument: (d) => request('POST', '/documents', d),
   updateDocument: (id, d) => request('PUT', `/documents/${id}`, d),

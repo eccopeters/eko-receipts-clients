@@ -4,6 +4,12 @@ import { esc } from './calc.js';
 
 export const DEFAULT_COLOR = '#FF751F';
 
+/** Ready-made brand colours to pick from. */
+export const QUICK_COLORS = [
+  ['#FF751F', 'Eko orange'], ['#E63946', 'Red'], ['#D81B60', 'Pink'], ['#7B2CBF', 'Purple'], ['#3A56D4', 'Blue'],
+  ['#0E7C86', 'Teal'], ['#2A9D4B', 'Green'], ['#F4B400', 'Yellow'], ['#1F140D', 'Espresso'],
+];
+
 // The fonts the server accepts (internal/brand). Each is bundled in fonts.js.
 export const HEADING_FONTS = {
   montserrat: { label: 'Montserrat (bold)', css: 'Montserrat, sans-serif', family: 'Montserrat', weights: [600, 800, 900], italic: [800, 900] },

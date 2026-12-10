@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your business — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="robots" content="noindex">
+  <style>.auth-pending body { visibility: hidden; }</style>
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+</head>
+<body class="wizard-page">
+  <header class="topbar">
+    <a class="brand" href="/home">
+      <img src="/assets/eko-mark-orange.svg" alt="" width="28" height="28">
+      <span><strong>Eko Studios</strong> Invoice &amp; Receipt Studio</span>
+    </a>
+    <div class="topbar-actions">
+      <button type="button" class="btn ghost" data-action="skip-all" id="skip-all">Skip setup</button>
+    </div>
+  </header>
+
+  <main class="wizard">
+    <section class="wiz-card" aria-labelledby="wiz-title">
+      <ol class="wiz-steps" aria-label="Setup steps">
+        <li data-step="0">Business</li>
+        <li data-step="1">Logo &amp; colour</li>
+        <li data-step="2">Getting paid</li>
+        <li data-step="3">Start</li>
+      </ol>
+
+      <form class="wiz-step" data-step="0" novalidate>
+        <h1 id="wiz-title">Let's set up your business</h1>
+        <p class="wiz-lead">This goes on every invoice and receipt. It takes about a minute, and you can change it any time.</p>
+        <label>Business name<input name="name" maxlength="120" autocomplete="organization" required></label>
+        <div class="grid2">
+          <label>Your name<input name="owner" maxlength="120" autocomplete="name"></label>
+          <label><span>Your title <span class="opt">optional</span></span><input name="title" maxlength="80" placeholder="e.g. CEO, Founder"></label>
+        </div>
+        <label>Phone<input name="phone" maxlength="40" autocomplete="tel" inputmode="tel" placeholder="e.g. 0803 123 4567"></label>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <span></span>
+          <div><button type="button" class="btn ghost" data-action="skip-step">Skip</button>
+          <button type="submit" class="btn primary">Continue</button></div>
+        </div>
+      </form>
+
+      <form class="wiz-step" data-step="1" novalidate hidden>
+        <h2>Add your logo</h2>
+        <p class="wiz-lead">If your logo sits on a white or plain background, we'll take the background off so it blends into your documents.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="wiz-logo" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+          <span class="drop-icon" aria-hidden="true">⬆</span>
+          <span><strong>Choose a logo</strong> or drop it here</span>
+          <small>PNG, JPEG, WebP or SVG</small>
+        </label>
+        <div class="logo-choice" id="logo-choice" hidden>
+          <p class="wiz-note" id="logo-note" role="status"></p>
+          <div class="choice-row" id="choice-row">
+            <label class="choice" id="choice-cut">
+              <input type="radio" name="logoPick" value="cut" checked>
+              <span class="choice-img checker"><img alt="Your logo without its background"></span>
+              <span>Background removed <em>recommended</em></span>
+            </label>
+            <label class="choice" id="choice-orig">
+              <input type="radio" name="logoPick" value="orig">
+              <span class="choice-img checker"><img alt="Your logo as uploaded"></span>
+              <span>As uploaded</span>
+            </label>
+          </div>
+          <label class="check" id="holes-row"><input type="checkbox" id="holes"> Also clear the background inside letters (like the middle of an O)</label>
+          <button type="button" class="btn small ghost" data-action="change-logo">Use a different logo</button>
+        </div>
+        <div class="field-group" id="wiz-colors">
+          <span class="field-label">Brand colour</span>
+          <div class="swatches" id="wiz-logo-swatches" hidden></div>
+          <div class="swatches" id="wiz-swatches"></div>
+        </div>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn ghost" data-action="back">Back</button>
+          <div><button type="button" class="btn ghost" data-action="skip-step">Skip</button>
+          <button type="submit" class="btn primary">Continue</button></div>
+        </div>
+      </form>
+
+      <form class="wiz-step" data-step="2" novalidate hidden>
+        <h2>How should clients pay you?</h2>
+        <p class="wiz-lead">Shown on invoices so clients know where to send money.</p>
+        <label>Bank<input name="bank" maxlength="80" placeholder="e.g. GTBank"></label>
+        <div class="grid2">
+          <label>Account name<input name="acctName" maxlength="120"></label>
+          <label>Account number<input name="acctNo" maxlength="40" inputmode="numeric"></label>
+        </div>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn ghost" data-action="back">Back</button>
+          <div><button type="button" class="btn ghost" data-action="skip-step">Skip</button>
+          <button type="submit" class="btn primary">Continue</button></div>
+        </div>
+      </form>
+
+      <div class="wiz-step" data-step="3" hidden>
+        <h2 id="start-title">What would you like to make?</h2>
+        <p class="wiz-lead">Pick a style to start from. You can change everything on it next.</p>
+        <ul class="tpl-grid" id="tpl-grid"></ul>
+        <div class="wiz-nav">
+          <button type="button" class="btn ghost" data-action="back" id="start-back">Back</button>
+          <a class="btn ghost" href="/home">Go to my dashboard</a>
+        </div>
+      </div>
+    </section>
+
+    <aside class="wiz-preview" aria-label="Preview">
+      <p class="field-label">Preview</p>
+      <div class="wiz-stage"><div class="wiz-scaler" id="wiz-doc"></div></div>
+    </aside>
+  </main>
+  <script type="module" src="/src/welcome.js"></script>
+</body>
+</html>

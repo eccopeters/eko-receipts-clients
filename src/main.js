@@ -6,7 +6,10 @@ import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
-import { DEFAULT_COLOR, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
+import { paletteFromImage } from './logocolors.js';
+import { prepareLogo, loadPixels, findBackground, cutoutFrom } from './bgremove.js';
+import { INTERVALS } from './dashboard.js';
+import { DEFAULT_COLOR, QUICK_COLORS, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
 
 // ---------- helpers ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -121,10 +124,7 @@ const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acct
 
 // ---------- brand ----------
 const BRAND_FIELDS = ['brandColor', 'headingFont', 'handFont'];
-const SWATCHES = [
-  ['#FF751F', 'Eko orange'], ['#E63946', 'Red'], ['#D81B60', 'Pink'], ['#7B2CBF', 'Purple'], ['#3A56D4', 'Blue'],
-  ['#0E7C86', 'Teal'], ['#2A9D4B', 'Green'], ['#F4B400', 'Yellow'], ['#1F140D', 'Espresso'],
-];
+const SWATCHES = QUICK_COLORS;
 const brandFonts = () => ensureFonts(brandFaces(brandOf(biz)));
 
 $('[name="br_headingFont"]').innerHTML = Object.entries(HEADING_FONTS).map(([k, f]) => `<option value="${k}">${esc(f.label)}</option>`).join('');
@@ -140,7 +140,7 @@ function fillBrand() {
   }
   form.elements.br_headingFont.value = HEADING_FONTS[biz.headingFont] ? biz.headingFont : 'montserrat';
   form.elements.br_handFont.value = HAND_FONTS[biz.handFont] ? biz.handFont : 'caveat';
-  $$('#swatches .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === color)));
+  $$('#swatches .swatch, #logo-swatches .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === color)));
   renderLogoUi();
 }
 
@@ -172,6 +172,86 @@ function brandInput(t) {
 }
 form.elements.br_colorHex.addEventListener('blur', () => fillBrand());
 
+// Colours taken from the logo, offered as swatches. Worked out once per logo version.
+let logoPalette = [];
+let palette = { version: -1, done: Promise.resolve([]) };
+function renderLogoColors() {
+  $('#logo-colors').hidden = !logoPalette.length;
+  const color = normalizeColor(biz.brandColor) || DEFAULT_COLOR;
+  $('#logo-swatches').innerHTML = logoPalette.map((c) => `<button type="button" class="swatch" data-action="swatch" data-color="${c}" style="background:${c}" aria-label="${c} from your logo" title="${c} from your logo" aria-pressed="${c === color}"></button>`).join('');
+}
+function logoColors() {
+  const v = biz.logo ? biz.logoVersion || 0 : 0;
+  if (palette.version !== v) {
+    const src = biz.logo;
+    palette = { version: v, done: (src ? paletteFromImage(src, 4) : Promise.resolve([])).then((p) => {
+      if (palette.version === v) { logoPalette = p; renderLogoColors(); }
+      return p;
+    }) };
+  }
+  return palette.done;
+}
+// After a new logo: on the default colour, switch to the logo's main colour.
+async function matchBrandToLogo() {
+  const [top] = await logoColors();
+  const current = normalizeColor(biz.brandColor) || DEFAULT_COLOR;
+  if (top && current === DEFAULT_COLOR && top !== DEFAULT_COLOR) {
+    keepBrandHint = true;
+    setBrandColor(top);
+    return top;
+  }
+  return '';
+}
+
+// Background removal: a logo on a plain colour gets that colour taken off.
+let logoBg = null; // { version, color, pixels } of the shown logo when it has a plain background
+let keptOriginal = null; // { blob } of the logo before its background was taken off, for undo
+async function checkLogoBackground() {
+  const v = biz.logoVersion || 0, src = biz.logo;
+  logoBg = null; $('#logo-cutout').hidden = true;
+  if (!src) return;
+  try {
+    const px = await loadPixels(src);
+    const bg = findBackground(px);
+    if ((biz.logoVersion || 0) !== v || !bg || !bg.color) return;
+    logoBg = { version: v, color: bg.color, pixels: px };
+    $('#logo-cutout').hidden = false;
+  } catch { /* leave the button hidden */ }
+}
+async function saveLogoBlob(blob) {
+  const saved = await api.uploadLogo(blob);
+  biz = { ...biz, logoVersion: saved.logoVersion };
+  await syncLogo();
+}
+async function removeLogoBackground(btn) {
+  if (!logoBg) return;
+  btn.disabled = true;
+  const hint = $('#brand-hint');
+  try {
+    const original = await (await fetch(biz.logo)).blob();
+    const cut = await cutoutFrom(logoBg.pixels, logoBg.color, false);
+    if (!cut) { hint.textContent = 'There was nothing left after taking the background off, so we kept your logo as it is.'; return; }
+    await saveLogoBlob(cut.blob);
+    keptOriginal = { blob: original };
+    hint.innerHTML = 'Background removed. <button type="button" class="link-btn" data-action="logo-undo-cutout">Undo</button>';
+  } catch (e) {
+    hint.textContent = 'Could not remove the background: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function undoLogoCutout() {
+  if (!keptOriginal) return;
+  const hint = $('#brand-hint');
+  try {
+    await saveLogoBlob(keptOriginal.blob);
+    keptOriginal = null;
+    hint.textContent = 'Your logo is back as you uploaded it.';
+  } catch (e) {
+    hint.textContent = 'Could not put it back: ' + e.message;
+  }
+}
+
 function renderLogoUi() {
   const box = $('#logo-preview');
   box.innerHTML = biz.logo ? `<img src="${esc(biz.logo)}" alt="Your logo">` : `<span>${biz.logoVersion ? 'Loading…' : 'No logo yet'}</span>`;
@@ -184,7 +264,7 @@ let logoLoading = null;
 async function syncLogo() {
   const v = biz.logoVersion || 0;
   if (v === logoShown || logoLoading === v) return;
-  if (!v) { biz.logo = ''; logoShown = 0; renderLogoUi(); renderPreview(); return; }
+  if (!v) { biz.logo = ''; logoShown = 0; renderLogoUi(); renderPreview(); logoColors(); checkLogoBackground(); return; }
   logoLoading = v;
   renderLogoUi();
   try {
@@ -197,6 +277,8 @@ async function syncLogo() {
     if (logoLoading === v) logoLoading = null;
   }
   renderLogoUi(); renderPreview();
+  logoColors();
+  checkLogoBackground();
 }
 
 $('#logo-file').addEventListener('change', async (e) => {
@@ -204,15 +286,20 @@ $('#logo-file').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!file) return;
   const hint = $('#brand-hint');
-  if (file.size > 512 * 1024) { hint.textContent = 'That file is bigger than 512 KB. Try a smaller image.'; return; }
   const btn = e.target.closest('.file-btn');
   btn.classList.add('busy');
-  hint.textContent = 'Uploading…';
+  hint.textContent = 'Getting your logo ready…';
   try {
-    const saved = await api.uploadLogo(file);
-    biz = { ...biz, logoVersion: saved.logoVersion };
-    await syncLogo();
-    hint.textContent = 'Logo saved. It is on every document now.';
+    // Big files are shrunk, and a plain background is taken off automatically (with undo).
+    const prep = await prepareLogo(file);
+    hint.textContent = 'Uploading…';
+    await saveLogoBlob((prep.cutout || prep.original).blob);
+    keptOriginal = prep.cutout ? { blob: prep.original.blob } : null;
+    const matched = await matchBrandToLogo();
+    hint.innerHTML = (prep.cutout
+      ? 'Logo saved. We took its background off so it blends into your documents. <button type="button" class="link-btn" data-action="logo-undo-cutout">Keep the background</button>'
+      : 'Logo saved. It is on every document now.')
+      + (matched ? ` We matched your brand colour to it (${matched}).` : '');
   } catch (err) {
     hint.textContent = 'Logo not saved: ' + err.message;
   } finally {
@@ -380,6 +467,7 @@ function changed() {
 }
 
 let bizTimer = null;
+let keepBrandHint = false; // the logo-match note stays up through the save it triggers
 function queueBizSave() {
   clearTimeout(bizTimer);
   bizTimer = setTimeout(async () => {
@@ -392,7 +480,8 @@ function queueBizSave() {
       syncLogo();
       if (document.activeElement !== form.elements.b_docPrefix) form.elements.b_docPrefix.value = saved.docPrefix;
       $('#biz-hint').textContent = 'Saved on the server and used on every document.';
-      $('#brand-hint').textContent = 'Saved. Used on every document.';
+      if (!keepBrandHint) $('#brand-hint').textContent = 'Saved. Used on every document.';
+      keepBrandHint = false;
     }
     catch (e) { $('#biz-hint').textContent = $('#brand-hint').textContent = 'Not saved: ' + e.message; }
   }, 700);
@@ -584,7 +673,7 @@ async function downloadPng() {
 const shareDialog = $('#share-dialog');
 let share = null; // { shared, url } for the open document
 const kindOf = (d) => (d.type === 'invoice' ? 'Invoice' : 'Receipt');
-let reminder = null; // set when sharing from the dashboard: the unpaid invoice
+let reminder = null; // set when reminding from the home page: the unpaid invoice
 function shareText() {
   const c = calc(doc);
   if (reminder && reminder.id === doc.id) {
@@ -752,72 +841,6 @@ function invoiceFor(id) {
   $('#items .desc').focus();
 }
 
-// ---------- dashboard ----------
-// What's owed, what's late and what came in this month, worked out by the server.
-const dashDialog = $('#dash-dialog');
-let dash = null;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-async function openDashboard() {
-  if (!dashDialog.open) dashDialog.showModal();
-  try {
-    const [d, r] = await Promise.all([api.dashboard(), api.listRecurring().catch(() => null)]);
-    dash = d; dash.recurring = r;
-    renderDashboard();
-  } catch (e) {
-    $('#dash-body').innerHTML = `<p class="plan-note">${esc(e.message)}</p>`;
-  }
-}
-function renderDashboard() {
-  const monthName = MONTHS[+dash.month.slice(5) - 1];
-  const many = dash.totals.length > 1;
-  const tiles = dash.totals.length ? dash.totals.map((t) => `
-    ${many ? `<h3 class="dash-cur">${esc(t.currency)}</h3>` : ''}
-    <div class="dash-tiles">
-      <div class="tile"><span class="tile-label">Unpaid</span><b>${fmt(t.outstanding, t.currency)}</b><small>${t.unpaidCount} invoice${t.unpaidCount === 1 ? '' : 's'}</small></div>
-      <div class="tile ${t.overdueCount ? 'late' : ''}"><span class="tile-label">Overdue</span><b>${fmt(t.overdue, t.currency)}</b><small>${t.overdueCount} invoice${t.overdueCount === 1 ? '' : 's'}</small></div>
-      <div class="tile good"><span class="tile-label">Received in ${monthName}</span><b>${fmt(t.received, t.currency)}</b><small>${t.receivedCount} receipt${t.receivedCount === 1 ? '' : 's'} · invoiced ${fmt(t.invoiced, t.currency)}</small></div>
-    </div>`).join('') : '';
-  const rows = dash.unpaid.map((u) => {
-    const when = u.overdue
-      ? `<span class="due late">${u.daysLate} day${u.daysLate === 1 ? '' : 's'} late</span>`
-      : u.dueDate ? `<span class="due">Due ${esc(niceDate(u.dueDate))}</span>` : '<span class="due none">No due date</span>';
-    return `<li>
-      <div class="meta">
-        <strong>${esc(u.clientName) || 'No client'}</strong>
-        <span>${esc(u.number)} · ${fmt(u.total, u.currency)}${u.paid ? ` · paid ${fmt(u.paid, u.currency)}` : ''}</span>
-      </div>
-      <div class="owed"><b>${fmt(u.outstanding, u.currency)}</b>${when}</div>
-      <div class="row-actions">
-        <button type="button" class="btn small" data-action="dash-remind" data-id="${u.id}">Remind</button>
-        <button type="button" class="btn small ghost" data-action="dash-receipt" data-id="${u.id}">Record payment</button>
-        <button type="button" class="btn small ghost" data-action="dash-open" data-id="${u.id}">Open</button>
-      </div>
-    </li>`;
-  }).join('');
-  $('#dash-body').innerHTML = `${tiles}
-    <h3 class="dash-sub">Unpaid invoices</h3>
-    ${rows ? `<ul class="dash-list">${rows}</ul>` : '<p class="plan-status">Nothing is owed right now. 🎉</p>'}
-    ${recurringHtml(dash.recurring)}
-    <p class="plan-fine">An invoice counts as paid once receipts made from it (Record payment) add up to its total. Give invoices a due date to see which are late.</p>`;
-}
-async function loadDoc(id, btn) {
-  btn.disabled = true;
-  try {
-    doc = fromServer(await api.getDocument(id)); saveDraft(); fillForm();
-    return true;
-  } catch (e) { status(e.message); btn.disabled = false; return false; }
-}
-async function dashOpen(id, btn) {
-  if (await loadDoc(id, btn)) { dashDialog.close(); status(`Opened ${doc.number}.`); }
-}
-async function dashReceipt(id, btn) {
-  if (await loadDoc(id, btn)) { dashDialog.close(); receiptFromInvoice(); }
-}
-async function dashRemind(id, btn) {
-  const u = dash.unpaid.find((x) => x.id === id);
-  if (await loadDoc(id, btn)) { dashDialog.close(); openShare({ save: false, remind: u }); }
-}
-
 // ---------- team ----------
 // The people in this business, invites, and the other businesses this person belongs to.
 const teamDialog = $('#team-dialog');
@@ -884,7 +907,7 @@ async function teamRemove(a) {
   a.disabled = true;
   try {
     await api.removeMember(+a.dataset.id);
-    if (you) { location.href = '/app'; return; }
+    if (you) { location.href = '/home'; return; }
     teamNote = { text: `${a.dataset.name} was removed.`, good: true };
   } catch (e) { teamNote = { text: e.message, good: false }; }
   renderTeam();
@@ -900,14 +923,13 @@ async function switchBusiness(a) {
   try {
     await api.switchBusiness(+a.dataset.id);
     try { localStorage.removeItem(KEY_DRAFT); } catch { /* ignore */ } // the draft belongs to the other business
-    location.href = '/app';
+    location.href = '/home';
   } catch (e) { a.disabled = false; teamNote = { text: e.message, good: false }; renderTeam(); }
 }
 
 // ---------- repeating invoices ----------
 // A schedule that makes a copy of this invoice every week, month, quarter or year (Pro).
 const repeatDialog = $('#repeat-dialog');
-const INTERVALS = { weekly: 'Every week', monthly: 'Every month', quarterly: 'Every 3 months', yearly: 'Every year' };
 const isoAdd = (iso, { days = 0, months = 0 }) => {
   const [y, m, d] = iso.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1 + months, 1));
@@ -977,50 +999,14 @@ async function saveRepeat(f) {
     const next = r.active ? `The next one is on <b>${esc(niceDate(r.nextDate))}</b>.` : 'That was the last one.';
     $('#repeat-body').innerHTML = `<p class="plan-note good" role="status">${made}${next}</p>
       ${r.lastError ? `<p class="plan-note">${esc(r.lastError)}</p>` : ''}
-      <p class="plan-status">${esc(INTERVALS[r.interval])}${r.clientName ? ` for ${esc(r.clientName)}` : ''}. You'll find it under Repeating invoices in the Dashboard.</p>
-      <div class="actions"><button type="button" class="btn" data-action="open-dashboard-from-repeat">Open the Dashboard</button></div>`;
+      <p class="plan-status">${esc(INTERVALS[r.interval])}${r.clientName ? ` for ${esc(r.clientName)}` : ''}. You'll find it under Repeating invoices on your dashboard.</p>
+      <div class="actions"><a class="btn" href="/home#repeating">See it on your dashboard</a></div>`;
     refreshSaved(); refreshPlan();
   } catch (e) {
     btn.disabled = false;
     err.textContent = e.message; err.hidden = false;
   }
 }
-function recurringHtml(list) {
-  if (!list || !list.items.length) return '';
-  const rows = list.items.map((r) => {
-    const state = !r.active
-      ? (r.endDate && r.nextDate > r.endDate ? '<span class="due none">Finished</span>' : '<span class="due none">Paused</span>')
-      : `<span class="due">Next ${esc(niceDate(r.nextDate))}</span>`;
-    return `<li>
-      <div class="meta">
-        <strong>${esc(r.clientName) || 'No client'}</strong>
-        <span>${esc(INTERVALS[r.interval])} · ${r.made} made${r.lastNumber ? ` · last ${esc(r.lastNumber)}` : ''}${r.sendEmail ? ' · emailed' : ''}</span>
-        ${r.lastError ? `<span class="warn">${esc(r.lastError)}</span>` : ''}
-      </div>
-      <div class="owed"><b>${fmt(r.total, r.currency)}</b>${state}</div>
-      <div class="row-actions">
-        ${r.active
-          ? `<button type="button" class="btn small ghost" data-action="recurring-pause" data-id="${r.id}">Pause</button>`
-          : (r.endDate && r.nextDate > r.endDate ? '' : `<button type="button" class="btn small" data-action="recurring-resume" data-id="${r.id}">Resume</button>`)}
-        <button type="button" class="icon-btn del" data-action="recurring-delete" data-id="${r.id}" aria-label="Delete the repeating invoice for ${esc(r.clientName)}">✕</button>
-      </div>
-    </li>`;
-  }).join('');
-  return `<h3 class="dash-sub">Repeating invoices</h3><ul class="dash-list">${rows}</ul>`;
-}
-async function recurringAction(a, act) {
-  a.disabled = true;
-  try {
-    if (act === 'recurring-delete') {
-      if (!confirm('Stop and delete this repeating invoice? Invoices it already made stay saved.')) { a.disabled = false; return; }
-      await api.deleteRecurring(+a.dataset.id);
-    } else {
-      await api.updateRecurring(+a.dataset.id, { active: act === 'recurring-resume' });
-    }
-  } catch (e) { status(e.message); }
-  openDashboard();
-}
-
 // ---------- saved drawer ----------
 const drawer = $('#drawer');
 let searchTimer = null;
@@ -1093,20 +1079,14 @@ document.addEventListener('click', (e) => {
   else if (act === 'client-cancel') closeClientForm();
   else if (act === 'client-delete') deleteClient(+a.dataset.id, a);
   else if (act === 'client-invoice') invoiceFor(+a.dataset.id);
-  else if (act === 'open-dashboard') openDashboard();
   else if (act === 'open-team') openTeam();
   else if (act === 'repeat') openRepeat();
   else if (act === 'repeat-upgrade') { repeatDialog.close(); openPlan(); }
-  else if (act === 'open-dashboard-from-repeat') { repeatDialog.close(); openDashboard(); }
-  else if (act === 'recurring-pause' || act === 'recurring-resume' || act === 'recurring-delete') recurringAction(a, act);
   else if (act === 'team-remove') teamRemove(a);
   else if (act === 'team-cancel') teamCancel(a);
   else if (act === 'team-resend') { a.disabled = true; sendInvite(a.dataset.email); }
   else if (act === 'team-upgrade') { teamDialog.close(); openPlan(); }
   else if (act === 'switch-business') switchBusiness(a);
-  else if (act === 'dash-open') dashOpen(+a.dataset.id, a);
-  else if (act === 'dash-receipt') dashReceipt(+a.dataset.id, a);
-  else if (act === 'dash-remind') dashRemind(+a.dataset.id, a);
   else if (act === 'add-item') {
     doc.items.push({ desc: '', qty: 1, rate: '' }); renderItems(); changed();
     const rows = $$('#items .item-row'); $('.desc', rows[rows.length - 1]).focus();
@@ -1123,6 +1103,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'duplicate') duplicate();
   else if (act === 'export-json') exportJson();
   else if (act === 'sign-out') signOut();
+  else if (act === 'logo-cutout') removeLogoBackground(a);
+  else if (act === 'logo-undo-cutout') undoLogoCutout();
   else if (act === 'resend-verification') resendVerification(a);
   else if (act === 'remove-logo') removeLogo();
   else if (act === 'open-plan') openPlan();
@@ -1136,6 +1118,34 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !drawer.hidden) drawer.hidden = true;
   if (e.key === 'Escape' && !clientsDrawer.hidden && !document.querySelector('dialog[open]')) clientsDrawer.hidden = true;
 });
+
+// ---------- opening from the home page ----------
+// /app?new=invoice|receipt starts one; /app?doc=<id> opens a saved one, and &do=receipt or
+// &do=remind goes straight on to recording a payment or sending a reminder.
+async function openFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const id = +q.get('doc'), kind = q.get('new'), act = q.get('do'), panel = q.get('open');
+  if (!id && !kind && !panel) return;
+  history.replaceState(null, '', location.pathname);
+  if (panel === 'plan') { await refreshPlan(); openPlan(); return; }
+  if (panel === 'team') { openTeam(); return; }
+  if (panel === 'clients') { toggleClients(); return; }
+  if (kind === 'invoice' || kind === 'receipt') {
+    newDoc(kind);
+    const layout = q.get('layout');
+    if (layout === 'slip' || layout === 'a4') { doc.layout = layout; saveDraft(); fillForm(); }
+    return;
+  }
+  try {
+    doc = fromServer(await api.getDocument(id)); saveDraft(); fillForm(); fillNumber();
+    status(`Opened ${doc.number}.`);
+    if (act === 'receipt' && doc.type === 'invoice') receiptFromInvoice();
+    else if (act === 'remind' && doc.type === 'invoice') {
+      const d = await api.dashboard();
+      openShare({ save: false, remind: d.unpaid.find((u) => u.id === id) || null });
+    }
+  } catch (e) { status(e.message); }
+}
 
 // ---------- start ----------
 async function signOut() {
@@ -1175,6 +1185,7 @@ async function start() {
     brandFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
   }).catch((e) => status(e.message));
   fillNumber();
+  openFromUrl();
   refreshSaved();
   refreshPlan();
   refreshClients();

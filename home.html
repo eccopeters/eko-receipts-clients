@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="robots" content="noindex">
+  <style>.auth-pending body { visibility: hidden; }</style>
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+</head>
+<body class="home">
+  <header class="topbar">
+    <a class="brand" href="/home">
+      <img src="/assets/eko-mark-orange.svg" alt="" width="28" height="28">
+      <span><strong>Eko Studios</strong> Invoice &amp; Receipt Studio</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="btn ghost" href="/app?open=clients">Clients</a>
+      <a class="btn ghost plan-pill" id="plan-pill" href="/app?open=plan" hidden></a>
+      <a class="who" id="who" href="/app?open=team"></a>
+      <button type="button" class="btn ghost" data-action="sign-out">Sign out</button>
+    </div>
+  </header>
+
+  <div class="verify-banner" id="verify-banner" role="status" hidden>
+    <span>Please confirm your email: we sent a link to <strong id="verify-email"></strong>.</span>
+    <button type="button" data-action="resend-verification">Send it again</button>
+  </div>
+
+  <main class="home-main">
+    <section class="home-hero" aria-labelledby="hello">
+      <h1 id="hello">Welcome back</h1>
+      <div class="start-cards">
+        <a class="start-card" href="/app?new=invoice">
+          <span class="start-plus" aria-hidden="true">+</span>
+          <span><strong>New invoice</strong><small>Ask a client to pay</small></span>
+        </a>
+        <a class="start-card receipt" href="/app?new=receipt">
+          <span class="start-plus" aria-hidden="true">+</span>
+          <span><strong>New receipt</strong><small>Show that you were paid</small></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="setup-card" id="setup-card" aria-labelledby="setup-title" hidden>
+      <button type="button" class="icon-btn setup-close" data-action="setup-dismiss" aria-label="Hide this">✕</button>
+      <div>
+        <h2 id="setup-title">Finish setting up your business</h2>
+        <p id="setup-count"></p>
+      </div>
+      <ul class="setup-list" id="setup-list"></ul>
+      <a class="btn primary" href="/welcome" id="setup-go">Continue setup</a>
+    </section>
+
+    <section class="home-section" aria-labelledby="money-title">
+      <h2 id="money-title">At a glance</h2>
+      <div id="tiles"><p class="plan-status">Loading…</p></div>
+      <div id="unpaid-wrap" hidden>
+        <h3 class="dash-sub">Waiting to be paid</h3>
+        <div id="unpaid"></div>
+      </div>
+      <div id="repeating" hidden>
+        <h3 class="dash-sub">Repeating invoices</h3>
+        <div id="recurring"></div>
+      </div>
+    </section>
+
+    <section class="home-section" aria-labelledby="docs-title">
+      <div class="docs-head">
+        <h2 id="docs-title">Your documents</h2>
+        <div class="docs-tools">
+          <div class="seg filter" role="group" aria-label="Show">
+            <button type="button" class="chip" data-type="" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-type="invoice" aria-pressed="false">Invoices</button>
+            <button type="button" class="chip" data-type="receipt" aria-pressed="false">Receipts</button>
+          </div>
+          <input type="search" id="doc-search" placeholder="Search client or number" aria-label="Search documents">
+        </div>
+      </div>
+      <ul class="doc-grid" id="doc-grid" aria-live="polite"></ul>
+      <p class="plan-status" id="docs-empty" hidden></p>
+      <div class="more-wrap"><button type="button" class="btn" id="load-more" hidden>Show more</button></div>
+    </section>
+    <p class="status" id="status" role="status"></p>
+  </main>
+  <script type="module" src="/src/home.js"></script>
+</body>
+</html>
