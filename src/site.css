@@ -192,3 +192,20 @@ body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-
   .auth-art .quote, .auth-art .rings { display: none; }
   .auth-main { justify-content: flex-start; padding-top: 40px; }
 }
+
+/* ---------- sign-up, reset and the rest ---------- */
+.label-row { display: flex !important; justify-content: space-between; align-items: baseline; gap: 12px; }
+.label-row a, .auth-note a, .auth-card .text-link { color: var(--orange-deep); font-weight: 700; text-decoration: none; }
+.label-row a:hover, .auth-note a:hover, .auth-card .text-link:hover { text-decoration: underline; }
+.hint-text { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
+@media (max-width: 480px) { .field-row { grid-template-columns: minmax(0, 1fr); } }
+.form-ok {
+  margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: #EAF6E6; border: 2px solid #3E8E41; color: #1F4D21; font-weight: 600; font-size: 14.5px;
+}
+.big-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 22px; border-radius: 18px; background: var(--orange); color: #fff; }
+.big-icon svg { width: 34px; height: 34px; }
+.big-icon.bad { background: var(--stamp); }
+.auth-card .cta + .cta { margin-top: 12px; }
+.fine { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+.auth-card h1[tabindex="-1"]:focus { outline: none; }

@@ -1,14 +1,17 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-// Three pages: the landing page (/), sign-in (/login) and the studio itself (/app).
-const pages = { index: 'index.html', login: 'login.html', app: 'app.html' };
+// The landing page (/), the account pages and the studio itself (/app).
+const pages = {
+  index: 'index.html', login: 'login.html', signup: 'signup.html', forgot: 'forgot.html',
+  reset: 'reset.html', verify: 'verify.html', app: 'app.html',
+};
 
-// Serve /login and /app without ".html" in dev and preview, like Vercel (cleanUrls) and the Go server do.
+// Serve /login, /app etc. without ".html" in dev and preview, like Vercel (cleanUrls) and the Go server do.
 const cleanUrls = () => {
   const rewrite = (req, _res, next) => {
     const [path, query] = req.url.split('?');
-    if (path === '/login' || path === '/app') req.url = path + '.html' + (query ? '?' + query : '');
+    if (Object.keys(pages).includes(path.slice(1)) && path !== '/index') req.url = path + '.html' + (query ? '?' + query : '');
     next();
   };
   return {

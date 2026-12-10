@@ -41,7 +41,8 @@ window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
 api.checkSession().then(() => {
-  document.querySelectorAll('[data-signin]').forEach((a) => {
+  document.querySelectorAll('[data-signin]').forEach((a) => { a.hidden = true; });
+  document.querySelectorAll('[data-start]').forEach((a) => {
     a.href = '/app';
     a.textContent = a.classList.contains('small') ? 'Open studio' : 'Open the studio';
   });

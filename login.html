@@ -31,16 +31,16 @@
           <input type="email" name="email" id="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
         </label>
         <label class="field">
-          <span>Password</span>
+          <span class="label-row">Password <a href="/forgot" data-keep-next>Forgot password?</a></span>
           <span class="pw">
             <input type="password" name="password" id="password" autocomplete="current-password" required>
-            <button type="button" id="toggle-pw" aria-controls="password" aria-pressed="false">Show</button>
+            <button type="button" data-toggle-pw aria-controls="password" aria-pressed="false">Show</button>
           </span>
         </label>
         <button class="cta primary" type="submit" id="submit">Sign in</button>
       </form>
 
-      <p class="auth-note">Accounts for new businesses are coming soon. Forgotten your password? Ask the studio owner to reset it.</p>
+      <p class="auth-note">New to Eko Studio? <a href="/signup" data-keep-next>Create a free account</a></p>
     </div>
   </main>
 
