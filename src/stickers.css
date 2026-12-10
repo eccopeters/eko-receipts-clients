@@ -13,3 +13,10 @@
 .doc .stk-text { font-family: var(--font-hand); font-weight: 700; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
 .doc .stk-tick { display: flex; align-items: center; gap: .5em; font-family: Inter, sans-serif; font-weight: 700; letter-spacing: .08em; line-height: 1.15; overflow-wrap: anywhere; }
 .doc .stk-tick svg { width: 2.4em; height: 2.4em; flex: none; }
+
+/* A design's built-in stamp, hidden by the customer (doc.stampHide). The space it took stays,
+   so nothing else moves. */
+.doc.stamp-off :is(.stamp, .sticker, .bk-stamp, .eg-stamp, .lg-stamp, .bn-stamp, .kf-stamp, .gb-stamp, .am-status, .sw-dot > span) { visibility: hidden !important; }
+
+/* Pictures customers upload as stickers */
+.stk-img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }

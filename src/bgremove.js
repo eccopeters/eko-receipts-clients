@@ -214,3 +214,34 @@ export async function cutoutFrom(px, bgColor, holes) {
   const blob = await toPngBlob(cut);
   return { blob, url: await blobUrl(blob), bg: bgColor };
 }
+
+// ---------- pictures customers upload as stickers ----------
+const STICKER_SIDE = 360;            // drawn at most ~700px wide; 360px keeps it sharp on screen
+const STICKER_BYTES = 140 * 1024;    // the server takes up to 150 KB a picture
+
+/**
+ * Gets an uploaded picture ready to sit on a document as a sticker: a plain background
+ * is taken off (as for logos), then it is made small enough to keep with the document.
+ * Returns a data:image/png or data:image/webp URL.
+ */
+export async function prepareStickerImage(file) {
+  if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type)) throw new Error('Use a PNG, JPEG, WebP, GIF or SVG image.');
+  if (file.size > 15 * 1024 * 1024) throw new Error('That file is over 15 MB. Try a smaller image.');
+  let px = await loadPixels(await blobUrl(file));
+  const bg = findBackground(px);
+  if (bg && bg.color) px = removeBackground(px, bg.color, { pad: 0.02 }) || px;
+  const full = document.createElement('canvas'); full.width = px.width; full.height = px.height;
+  full.getContext('2d').putImageData(new ImageData(px.data, px.width, px.height), 0, 0);
+  const bytes = (url) => Math.floor((url.length - url.indexOf(',') - 1) * 3 / 4);
+  for (let side = STICKER_SIDE; side >= 60; side = Math.round(side * 0.8)) {
+    const s = Math.min(1, side / Math.max(px.width, px.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(px.width * s)); c.height = Math.max(1, Math.round(px.height * s));
+    c.getContext('2d').drawImage(full, 0, 0, c.width, c.height);
+    for (const [type, q] of [['image/png'], ['image/webp', 0.9], ['image/webp', 0.75]]) {
+      const url = c.toDataURL(type, q);
+      if (url.startsWith(`data:${type};base64,`) && bytes(url) <= STICKER_BYTES) return url;
+    }
+  }
+  throw new Error('That picture is too detailed. Try a simpler or smaller one.');
+}

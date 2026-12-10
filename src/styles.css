@@ -352,13 +352,13 @@ button.who:hover { color: var(--ui-text); }
 .tp-sw.tp-ink-engraving { background: repeating-linear-gradient(45deg, var(--sw) 0 1px, transparent 1px 4px), #ECEAE4 !important; }
 .tp-sw.tp-till { background: linear-gradient(90deg, var(--sw) 0 34%, #FBFAF6 34% 66%, var(--sw) 66%) !important; }
 .tp-sw.tp-ticket { background: radial-gradient(circle at 50% 50%, #F7EBD4 0 8px, transparent 8.5px), var(--sw) !important; }
-.tp-sw.tp-riso { background: linear-gradient(160deg, #F3F2EE 0 55%, #F0A2A4 100%) !important; box-shadow: inset 0 0 0 3px var(--sw) !important; }
+.tp-sw.tp-riso { background: linear-gradient(160deg, #F3F2EE 0 55%, color-mix(in srgb, var(--sw) 45%, #fff) 100%) !important; box-shadow: inset 0 0 0 3px var(--sw) !important; }
 .tp-sw.tp-swiss { background: radial-gradient(circle at 78% 30%, var(--sw) 0 7px, transparent 7.5px), linear-gradient(180deg, transparent 62%, #111 62% 70%, transparent 70%), #F5F4F0 !important; }
-.tp-sw.tp-ledger { background: linear-gradient(90deg, transparent 22%, rgba(214,72,72,.7) 22% 27%, transparent 27%), repeating-linear-gradient(180deg, transparent 0 4px, rgba(76,128,160,.45) 4px 5px), #FBF6E6 !important; }
+.tp-sw.tp-ledger { background: linear-gradient(90deg, transparent 22%, var(--sw) 22% 27%, transparent 27%), repeating-linear-gradient(180deg, transparent 0 4px, rgba(76,128,160,.45) 4px 5px), #FBF6E6 !important; }
 .tp-sw.tp-bento { background: linear-gradient(90deg, #fff 0 46%, transparent 46% 54%, var(--sw) 54%) top / 100% 46% no-repeat, linear-gradient(90deg, #15171C 0 46%, transparent 46% 54%, #fff 54%) bottom / 100% 46% no-repeat, #E9EBEF !important; }
 .tp-sw.tp-terminal { background: linear-gradient(90deg, var(--sw) 0 34%, transparent 34%) 6px 9px / 60% 2px no-repeat, linear-gradient(90deg, #5BE38C 0 20%, transparent 20%) 6px 15px / 60% 2px no-repeat, #0C0F0D !important; box-shadow: inset 0 0 0 3px var(--sw) !important; }
 .tp-sw.tp-kraft { background: radial-gradient(circle at 50% 30%, #B98B5E 0 3px, transparent 3.5px), linear-gradient(180deg, #F7F1E3, #F7F1E3) center / 60% 80% no-repeat, #B98B5E !important; }
-.tp-sw.tp-airmail { background: repeating-linear-gradient(45deg, var(--sw) 0 4px, #FBF8F1 4px 6px, #C8323C 6px 10px, #FBF8F1 10px 12px) !important; box-shadow: inset 0 0 0 6px #FBF8F1, inset 0 0 0 7px rgba(0,0,0,.06) !important; }
+.tp-sw.tp-airmail { background: repeating-linear-gradient(45deg, var(--sw) 0 4px, #FBF8F1 4px 6px, color-mix(in srgb, var(--sw) 55%, #000) 6px 10px, #FBF8F1 10px 12px) !important; box-shadow: inset 0 0 0 6px #FBF8F1, inset 0 0 0 7px rgba(0,0,0,.06) !important; }
 .tpl-pick.is-design small { color: var(--ui-sub); }
 
 /* ---------- stickers (sticker-editor.js) ---------- */
@@ -410,7 +410,7 @@ button.who:hover { color: var(--ui-text); }
 .tp-sw.tp-printer { background: linear-gradient(180deg, #C9C9CD 0 22%, transparent 22%), linear-gradient(90deg, transparent 28%, #fff 28% 72%, transparent 72%), repeating-linear-gradient(-32deg, var(--sw) 0 5px, #F7C7B0 5px 9px) !important; }
 .tp-sw.tp-giftbox { background: linear-gradient(90deg, transparent 42%, var(--sw) 42% 58%, transparent 58%), linear-gradient(180deg, transparent 42%, var(--sw) 42% 58%, transparent 58%), #FFF4EC !important; box-shadow: inset 0 0 0 2px var(--sw) !important; }
 .tp-sw.tp-newspaper { background: linear-gradient(180deg, transparent 18%, #1C1B19 18% 28%, transparent 28% 40%, rgba(28,27,25,.45) 40% 44%, transparent 44% 52%, rgba(28,27,25,.45) 52% 56%, transparent 56% 64%, rgba(28,27,25,.45) 64% 68%, transparent 68%), #F1EDE2 !important; }
-.tp-sw.tp-blueprint { background: linear-gradient(rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, #123A78 !important; }
+.tp-sw.tp-blueprint { background: linear-gradient(rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, color-mix(in srgb, var(--sw) 45%, #0B1630) !important; }
 
 /* =========================================================
    App shell: top bar, icon rail, side panel and canvas
@@ -631,4 +631,36 @@ body.home .home-main { flex: 1; min-width: 0; }
   body.studio .editor { display: none !important; }
   body.studio .preview { position: static !important; padding: 0 !important; }
   body.studio .scaler { filter: none !important; }
+}
+
+/* sticker uploads ("Your pictures") */
+.stk-upload { flex-direction: column; gap: 0; cursor: pointer; border-style: dashed !important; background: #fff !important; color: var(--sh-accent, #E2600F); margin: 0; }
+.stk-upload span { font-size: 22px; font-weight: 600; line-height: 1; }
+.stk-upload small { font-size: 11px; font-weight: 600; }
+.stk-upload:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
+.stk-lib { position: relative; }
+.stk-lib .stk-pick { width: 100%; background: repeating-conic-gradient(#F2ECE4 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+.stk-lib .stk-pick img { display: block; max-width: 100%; max-height: 40px; pointer-events: none; }
+.stk-forget { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #1D2433; color: #fff; font: 700 13px/20px system-ui, sans-serif; cursor: pointer; padding: 0; opacity: 0; transition: opacity .12s; }
+.stk-lib:hover .stk-forget, .stk-forget:focus-visible { opacity: 1; }
+@media (hover: none) { .stk-forget { opacity: 1; } }
+.stk-panel .stk-tabs { flex-wrap: wrap; }
+
+/* auto-save state in the top bar */
+.tb-save { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--sh-sub); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.tb-save::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #B6BDC7; flex: none; }
+.tb-save:empty { display: none; }
+.tb-save[data-state="saved"] { color: #1F7A3D; }
+.tb-save[data-state="saved"]::before { background: #2DA55A; }
+.tb-save[data-state="saving"]::before { background: #E2A00F; animation: save-pulse 1s ease-in-out infinite; }
+.tb-save[data-state="dirty"]::before { background: #E2A00F; }
+.tb-save[data-state="error"] { color: #B42318; }
+.tb-save[data-state="error"]::before { background: #D92D20; }
+@keyframes save-pulse { 50% { opacity: .3; } }
+@media (max-width: 900px) {
+  /* phones: the state shows as a dot by the Save button's left */
+  .tb-doc { display: flex !important; flex: 0 1 auto; border-left: 0; padding-left: 0; }
+  .tb-doc .tb-title { display: none; }
+  .tb-save { font-size: 0; gap: 0; }
+  .tb-save::before { width: 9px; height: 9px; }
 }
