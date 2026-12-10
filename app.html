@@ -18,12 +18,20 @@
     <div class="topbar-actions">
       <button type="button" class="btn ghost" data-action="new-invoice">New invoice</button>
       <button type="button" class="btn ghost" data-action="new-receipt">New receipt</button>
+      <button type="button" class="btn ghost" data-action="open-dashboard">Dashboard</button>
+      <button type="button" class="btn ghost" data-action="toggle-clients">Clients</button>
       <button type="button" class="btn ghost" data-action="toggle-saved">Saved <span id="saved-count" class="count">0</span></button>
       <button type="button" class="btn ghost plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
       <span class="who" id="who"></span>
       <button type="button" class="btn ghost" data-action="sign-out">Sign out</button>
     </div>
   </header>
+
+  <dialog class="plan-dialog dash-dialog" id="dash-dialog" aria-labelledby="dash-title">
+    <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
+    <h2 id="dash-title">Dashboard</h2>
+    <div id="dash-body"><p class="plan-status">Loading…</p></div>
+  </dialog>
 
   <dialog class="plan-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
     <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
@@ -62,7 +70,8 @@
           <div class="grid2">
             <label>Number<input name="number" required></label>
             <label>Date<input name="date" type="date" required></label>
-            <label data-show="invoice">Due<input name="due" placeholder="On receipt"></label>
+            <label data-show="invoice">Due date<input name="dueDate" type="date" aria-describedby="due-hint"></label>
+            <label data-show="invoice">Due (as printed)<input name="due" placeholder="On receipt"></label>
             <label>Currency
               <select name="currency">
                 <option value="NGN">₦ Naira (NGN)</option>
@@ -77,7 +86,8 @@
 
         <fieldset class="card">
           <legend>Client</legend>
-          <label><span data-show="invoice">Billed to</span><span data-show="receipt">Received from</span><input name="clientName" placeholder="Client or company name"></label>
+          <label><span data-show="invoice">Billed to</span><span data-show="receipt">Received from</span><input name="clientName" placeholder="Client or company name" list="client-options" autocomplete="off"></label>
+          <datalist id="client-options"></datalist>
           <label data-show="invoice">Project / for<input name="forLine" placeholder="e.g. Power banks &amp; chargers website"></label>
           <label data-show="receipt">For invoice no.<input name="invoiceRef" placeholder="ES-INV-2026-002"></label>
         </fieldset>
@@ -206,6 +216,33 @@
       <button type="button" class="btn ghost" data-action="export-json">Download backup (JSON)</button>
       <label class="btn ghost file-btn">Import backup<input type="file" id="import-json" accept="application/json,.json" hidden></label>
     </div>
+  </aside>
+
+  <!-- ============ CLIENTS DRAWER ============ -->
+  <aside class="drawer" id="clients-drawer" aria-label="Clients" hidden>
+    <div class="drawer-head">
+      <h2>Clients</h2>
+      <button type="button" class="btn ghost" data-action="toggle-clients" aria-label="Close">Close</button>
+    </div>
+    <div class="clients-tools">
+      <input type="search" id="clients-search" placeholder="Search clients" aria-label="Search clients">
+      <button type="button" class="btn primary" data-action="client-add">Add client</button>
+    </div>
+    <form class="client-form card" id="client-form" hidden novalidate>
+      <h3 id="client-form-title">New client</h3>
+      <input type="hidden" name="id">
+      <label>Name<input name="name" maxlength="200" required></label>
+      <label>Email<input name="email" type="email" maxlength="254" placeholder="For sending documents"></label>
+      <label>Phone / WhatsApp<input name="phone" type="tel" maxlength="40" placeholder="e.g. 0803 123 4567"></label>
+      <label>Notes<textarea name="notes" maxlength="600" rows="2"></textarea></label>
+      <p class="hint" id="client-form-hint">Renaming a client doesn't change documents already sent.</p>
+      <p class="status" id="client-form-status" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button type="submit" class="btn primary">Save client</button>
+        <button type="button" class="btn ghost" data-action="client-cancel">Cancel</button>
+      </div>
+    </form>
+    <ul id="clients-list" class="drawer-list"></ul>
   </aside>
 
   <script type="module" src="/src/main.js"></script>
