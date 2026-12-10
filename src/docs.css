@@ -1,0 +1,198 @@
+/* Brand colours and the two document designs (slip + A4).
+   Shared by the app and the landing page. */
+
+:root {
+  --orange: #FF751F;
+  --orange-deep: #E2600F;
+  --burnt: #A8420A;
+  --stamp: #D9480F;
+  --ink: #1F140D;
+  --cream: #FFF8EC;
+  --back: #E9DCC0;
+  --dash: #B9A88C;
+  --rule: #D9CCB2;
+  --muted: #6B5A48;
+
+  --ui-bg: #F6F2EC;
+  --ui-panel: #FFFFFF;
+  --ui-line: #E6DED3;
+  --ui-text: #241A13;
+  --ui-sub: #6E6258;
+}
+
+/* =========================================================
+   DOCUMENT TEMPLATES
+   ========================================================= */
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.doc { color: var(--ink); font-family: "JetBrains Mono", ui-monospace, monospace; -webkit-font-smoothing: antialiased; }
+.doc * { box-sizing: border-box; }
+.doc .hand { font-family: Caveat, cursive; font-weight: 700; }
+.doc .money { font-family: Montserrat, sans-serif; }
+.doc .label { font-size: 13px; font-weight: 800; letter-spacing: .1em; }
+.doc svg.logo { display: block; }
+
+/* ---------- SLIP ---------- */
+.slip {
+  width: 760px; position: relative; overflow: hidden; border-radius: 44px;
+  background-color: var(--orange);
+  background-image: radial-gradient(rgba(255,255,255,.30) 1.7px, transparent 2px);
+  background-size: 24px 24px;
+  padding: 72px 70px 120px;
+}
+.slip .paper-wrap { position: relative; }
+.slip .back-sheet {
+  position: absolute; left: 34px; right: -18px; top: 32px; bottom: -34px;
+  display: flex; flex-direction: column; transform: rotate(3deg);
+}
+.slip .back-sheet .fill { flex: 1; background: var(--back); }
+.slip .paper { position: relative; }
+.slip .teeth { display: block; width: 100%; height: 10px; }
+.slip .body {
+  background: var(--cream); padding: 60px 50px 56px; display: flex; flex-direction: column; gap: 28px;
+  box-shadow: 0 26px 34px -18px rgba(90,32,0,.45);
+}
+.slip .head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.slip .kicker { font-size: 12px; font-weight: 700; letter-spacing: .34em; color: var(--burnt); }
+.slip h1 { margin: 6px 0 0; font-family: Montserrat, sans-serif; font-weight: 900; font-size: 76px; line-height: .95; letter-spacing: -.03em; }
+.slip h1 .dot { color: var(--orange); }
+.slip .docno { font-size: 15px; font-weight: 700; letter-spacing: .08em; }
+.slip .fields { display: flex; flex-direction: column; gap: 18px; }
+.slip .field { display: flex; align-items: flex-end; gap: 14px; min-width: 0; }
+.slip .field .label { padding-bottom: 6px; white-space: nowrap; }
+.slip .field .val { flex: 1; min-width: 0; border-bottom: 2px dashed var(--dash); font-size: 17px; padding-bottom: 4px; overflow-wrap: anywhere; }
+.slip .field .val.hand { font-size: 40px; line-height: 1.05; padding-bottom: 0; }
+.slip .pair { display: flex; gap: 22px; }
+.slip .pair .field { flex: 1; }
+.slip .pair .field:first-child { flex: 1.2; }
+
+.slip table.items { width: 100%; border-collapse: separate; border-spacing: 0; }
+.slip .items th { font-size: 13px; font-weight: 800; letter-spacing: .08em; padding: 12px 10px 10px 14px; text-align: left; border-top: 3px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.slip .items td { padding: 12px 10px 12px 14px; border-bottom: 1.5px solid var(--rule); vertical-align: top; }
+.slip .items th + th, .slip .items td + td { border-left: 2px solid var(--ink); }
+.slip .items .c-qty { width: 12%; padding-left: 6px; }
+.slip .items .c-amt { width: 30%; text-align: right; padding-right: 4px; }
+.slip .items td.c-qty, .slip .items td.c-desc { font-family: Caveat, cursive; font-weight: 700; font-size: 30px; line-height: 1.05; }
+.slip .items td.c-desc { overflow-wrap: anywhere; }
+.slip .items td.c-amt { font-family: Montserrat, sans-serif; font-style: italic; font-weight: 800; font-size: 21px; padding-top: 14px; white-space: nowrap; }
+.slip .items .each { display: block; font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.slip .items tr.spacer td { height: 34px; padding: 0; border-bottom: 3px solid var(--ink); }
+
+.sums { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.sums div { display: flex; justify-content: space-between; gap: 12px; }
+.sums .money { font-weight: 600; }
+
+.band {
+  background: var(--orange); border-radius: 16px; padding: 22px 28px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; transform: rotate(-.6deg);
+}
+.band .lbl { font-size: 17px; font-weight: 800; letter-spacing: .3em; white-space: nowrap; }
+.band .amt { font-family: Montserrat, sans-serif; font-style: italic; font-weight: 900; font-size: 46px; line-height: 1; white-space: nowrap; }
+
+.note { border: 2px dashed var(--dash); border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; }
+.note .pill { flex: none; background: var(--ink); color: var(--cream); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 800; }
+.note .txt { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+
+.slip .pay { display: flex; gap: 22px; align-items: stretch; }
+.slip .badge-box {
+  flex: none; width: 150px; border: 2.5px dashed var(--burnt); border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px 8px;
+}
+.slip .badge-box span { font-size: 12px; font-weight: 800; letter-spacing: .16em; color: var(--burnt); }
+.slip .pay-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; font-size: 14px; line-height: 1.5; }
+.slip .pay-col .h { font-weight: 800; letter-spacing: .12em; }
+.slip .pay-col .acct { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: .06em; line-height: 1.2; }
+.slip .pay-col .muted { font-size: 12px; color: var(--muted); }
+.summary { border-top: 2px dashed var(--dash); margin-top: 4px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.summary div { display: flex; justify-content: space-between; gap: 10px; }
+.summary .money { font-weight: 600; }
+.balance { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.balance .label { font-size: 13px; letter-spacing: .12em; }
+.balance .money { font-weight: 800; font-size: 26px; }
+
+.slip .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 6px; }
+.thanks { font-family: Shrikhand, cursive; line-height: 1; color: var(--orange-deep); transform: rotate(-3deg); white-space: nowrap; }
+.slip .thanks { font-size: 42px; }
+.slip .contact { font-size: 12px; letter-spacing: .12em; color: var(--muted); margin-top: 10px; }
+.stamp { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; transform: rotate(-9deg); }
+.stamp .main { border: 4px solid var(--stamp); border-radius: 12px; padding: 6px 14px; font-family: Montserrat, sans-serif; font-weight: 900; font-size: 24px; letter-spacing: .14em; color: var(--stamp); white-space: nowrap; }
+.stamp .sub { border: 2.5px solid var(--burnt); border-radius: 999px; padding: 3px 14px; font-size: 12px; font-weight: 800; letter-spacing: .18em; color: var(--burnt); white-space: nowrap; }
+
+.sticker {
+  position: absolute; top: 40px; right: 30px; transform: rotate(8deg); background: var(--ink); color: var(--cream);
+  border-radius: 999px; padding: 13px 24px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 18px rgba(60,20,0,.3);
+  font-size: 16px; font-weight: 800; letter-spacing: .16em; white-space: nowrap;
+}
+.round-badge {
+  position: absolute; left: 26px; bottom: 30px; width: 124px; height: 124px; border-radius: 50%; background: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transform: rotate(-12deg);
+  box-shadow: 0 10px 22px rgba(60,20,0,.35); color: var(--cream); font-size: 12px; font-weight: 800; letter-spacing: .2em;
+}
+
+/* ---------- A4 ---------- */
+.a4 { width: 794px; min-height: 1123px; position: relative; background: var(--cream); padding-bottom: 60px; overflow: hidden; }
+.a4 .bandhead {
+  height: 196px; padding: 44px 56px 0; display: flex; justify-content: space-between; align-items: flex-start;
+  background-color: var(--orange); background-image: radial-gradient(rgba(255,255,255,.30) 1.6px, transparent 1.9px); background-size: 22px 22px;
+}
+.a4 .teeth { display: block; width: 100%; height: 10px; }
+.a4 .from { display: flex; flex-direction: column; gap: 16px; }
+.a4 .from .who { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; line-height: 1.6; text-transform: uppercase; }
+.a4 .titleblock { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.a4 h1 { margin: 0; font-family: Montserrat, sans-serif; font-weight: 900; font-size: 72px; line-height: .95; letter-spacing: -.03em; }
+.a4 h1 .dot { color: var(--cream); }
+.a4 .docno { font-size: 14px; font-weight: 800; letter-spacing: .08em; }
+.a4 .sticker { top: 186px; right: 48px; transform: rotate(6deg); padding: 11px 22px; font-size: 14px; box-shadow: none; }
+.a4 .content { padding: 34px 56px 0; display: flex; flex-direction: column; gap: 22px; }
+.a4 .parties { display: flex; gap: 18px; }
+.a4 .box { border: 2px dashed var(--dash); border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.a4 .box .k { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; color: var(--burnt); }
+.a4 .box .name { font-size: 36px; line-height: 1; overflow-wrap: anywhere; }
+.a4 .box .sub { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.a4 .billed { flex: 1.3; }
+.a4 .meta { flex: 1; gap: 7px; font-size: 13px; }
+.a4 .meta div { display: flex; justify-content: space-between; gap: 10px; }
+.a4 .meta b { font-weight: 800; letter-spacing: .1em; }
+.a4 table.lines { width: 100%; border-collapse: separate; border-spacing: 0; }
+.a4 .lines th { font-size: 12px; font-weight: 800; letter-spacing: .08em; padding: 11px 10px 9px; text-align: right; border-top: 3px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.a4 .lines td { padding: 12px 10px; border-bottom: 1.5px solid var(--rule); text-align: right; font-size: 13px; vertical-align: middle; }
+.a4 .lines th + th, .a4 .lines td + td { border-left: 2px solid var(--ink); }
+.a4 .lines .c-n { width: 7%; text-align: left; padding-left: 4px; }
+.a4 .lines .c-desc { width: 49%; text-align: left; padding-left: 12px; }
+.a4 .lines td.c-desc { font-family: Caveat, cursive; font-weight: 700; font-size: 26px; line-height: 1.1; padding-top: 8px; padding-bottom: 8px; overflow-wrap: anywhere; }
+.a4 .lines .c-qty { width: 8%; }
+.a4 .lines .c-rate { width: 18%; }
+.a4 .lines .c-amt { width: 18%; padding-right: 4px; }
+.a4 .lines td.c-rate { font-family: Montserrat, sans-serif; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.a4 .lines td.c-amt { font-family: Montserrat, sans-serif; font-style: italic; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.a4 .lines tbody tr:last-child td { border-bottom: 3px solid var(--ink); }
+.a4 .totrow { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.a4 .totrow .words { flex: 1; font-size: 12px; line-height: 1.55; color: #5C4B3A; }
+.a4 .totrow .right { flex: none; width: 404px; display: flex; flex-direction: column; gap: 10px; }
+.a4 .band { padding: 16px 22px; border-radius: 14px; transform: rotate(-.8deg); }
+.a4 .band .lbl { font-size: 14px; letter-spacing: .2em; }
+.a4 .band .amt { font-size: 36px; }
+.a4 .sums { font-size: 13px; padding: 0 4px; }
+.a4 .note { padding: 12px 16px; }
+.a4 .note .pill { font-size: 12.5px; }
+.a4 .note .txt { font-size: 12.5px; }
+.a4 .paysig { display: flex; gap: 22px; align-items: stretch; }
+.a4 .paybox { flex: 1; min-width: 0; border: 2.5px dashed var(--burnt); border-radius: 16px; padding: 16px 20px; display: flex; gap: 18px; align-items: center; }
+.a4 .paybox .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; font-size: 13px; line-height: 1.5; }
+.a4 .paybox .k { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; color: var(--burnt); }
+.a4 .paybox .acct { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: .06em; line-height: 1.2; }
+.a4 .paybox .muted { font-size: 11.5px; color: #5C4B3A; }
+.a4 .paybox .summary { font-size: 12.5px; }
+.a4 .paybox .balance .money { font-size: 22px; }
+.a4 .sig { flex: none; width: 250px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; position: relative; }
+.a4 .sig .line { border-bottom: 2px solid var(--ink); height: 46px; }
+.a4 .sig .k { font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.a4 .sig .n { font-size: 12px; line-height: 1.5; }
+.a4 .sig .stamp { position: absolute; top: 0; right: 6px; transform: rotate(-10deg); }
+.a4 .sig .stamp .main { font-size: 22px; padding: 4px 12px; }
+.a4 .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-top: 4px; }
+.a4 .thanks { font-size: 44px; }
+.a4 .terms { font-size: 11.5px; line-height: 1.6; text-align: right; color: #5C4B3A; max-width: 330px; }
+.a4 .bottom-strip {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+  background-color: var(--orange); background-image: radial-gradient(rgba(255,255,255,.30) 1.6px, transparent 1.9px); background-size: 22px 22px;
+}

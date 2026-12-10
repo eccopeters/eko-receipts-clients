@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://api.receipts.ekopeters.com.ng/api/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/api/:path*", "destination": "https://api.receipts.ekopeters.com.ng/api/:path*" }
   ]
 }

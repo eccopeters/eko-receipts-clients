@@ -1,5 +1,12 @@
-// Small client for the Go Fiber API. The browser sends the login (basic auth) automatically.
-async function request(method, path, body) {
+// Small client for the Go Fiber API. Signing in sets an HttpOnly session cookie,
+// which the browser then sends with every request on its own.
+
+export function loginUrl() {
+  const next = location.pathname + location.search;
+  return '/login' + (next && next !== '/login' ? '?next=' + encodeURIComponent(next) : '');
+}
+
+async function request(method, path, body, { redirectOn401 = true } = {}) {
   const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
   if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
@@ -14,6 +21,9 @@ async function request(method, path, body) {
   if (res.status === 204) return null;
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
+  if (res.status === 401 && redirectOn401) {
+    location.href = loginUrl();
+  }
   if (!res.ok) {
     const err = new Error((data && data.error) || `Server error (${res.status}).`);
     err.status = res.status;
@@ -24,6 +34,10 @@ async function request(method, path, body) {
 
 export const api = {
   health: () => request('GET', '/health'),
+  me: () => request('GET', '/auth/me'),
+  checkSession: () => request('GET', '/auth/me', undefined, { redirectOn401: false }),
+  login: (email, password) => request('POST', '/auth/login', { email, password }, { redirectOn401: false }),
+  logout: () => request('POST', '/auth/logout', undefined, { redirectOn401: false }),
   getSettings: () => request('GET', '/settings'),
   saveSettings: (s) => request('PUT', '/settings', s),
   listDocuments: (params = {}) => {

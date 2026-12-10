@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1F140D">
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+</head>
+<body class="site auth">
+  <aside class="auth-art">
+    <a class="logo" href="/" aria-label="Eko Studios home"><img src="/assets/eko-horizontal-white.svg" alt="Eko Studios" width="123" height="48"></a>
+    <div class="quote">
+      <p>Every job deserves a receipt that says <span class="hand">thank you</span> in style.</p>
+      <small>Invoice &amp; Receipt Studio</small>
+    </div>
+    <div class="rings" aria-hidden="true"></div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="back" href="/">← Back to home</a>
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to make and manage your invoices and receipts.</p>
+
+      <form id="login" novalidate>
+        <p class="form-error" id="error" role="alert" hidden></p>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" id="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <span class="pw">
+            <input type="password" name="password" id="password" autocomplete="current-password" required>
+            <button type="button" id="toggle-pw" aria-controls="password" aria-pressed="false">Show</button>
+          </span>
+        </label>
+        <button class="cta primary" type="submit" id="submit">Sign in</button>
+      </form>
+
+      <p class="auth-note">Accounts for new businesses are coming soon. Forgotten your password? Ask the studio owner to reset it.</p>
+    </div>
+  </main>
+
+  <script type="module" src="/src/login.js"></script>
+</body>
+</html>
