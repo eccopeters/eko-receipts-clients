@@ -25,6 +25,12 @@
     </div>
   </header>
 
+  <dialog class="plan-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
+    <h2 id="share-title">Share</h2>
+    <div id="share-body"></div>
+  </dialog>
+
   <dialog class="plan-dialog" id="plan-dialog" aria-labelledby="plan-title">
     <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
     <h2 id="plan-title">Your plan</h2>
@@ -165,6 +171,7 @@
 
         <div class="actions">
           <button type="button" class="btn primary" data-action="save">Save</button>
+          <button type="button" class="btn" data-action="share">Share</button>
           <button type="button" class="btn" data-action="pdf">Download PDF</button>
           <button type="button" class="btn" data-action="png">Download PNG</button>
           <button type="button" class="btn" data-action="to-receipt" data-show="invoice">Make receipt from this invoice</button>

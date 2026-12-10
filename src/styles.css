@@ -237,3 +237,23 @@ label.btn { flex-direction: row; margin: 0; color: var(--ui-text); font-weight: 
 .plan-fine { margin: 10px 0 0; font-size: 12.5px; color: var(--ui-sub); line-height: 1.45; }
 .plan-status { margin: 0 0 16px; line-height: 1.55; font-size: 14px; }
 .plan-dialog .btn.danger { color: #9B2C0C; }
+
+/* ---------- shared document page (/d/<token>) ---------- */
+.share-page .brand { font-weight: 600; min-width: 0; }
+.share-main { max-width: 900px; margin: 0 auto; padding: 16px; }
+.share-main .status { text-align: center; margin: 0 0 8px; }
+.share-main .status:empty { display: none; }
+.share-main .stage { padding: 16px; }
+.share-main .scaler { margin: 0 auto; }
+.share-missing { text-align: center; padding: 60px 16px; }
+.share-missing h1 { font-family: Montserrat, sans-serif; font-weight: 900; letter-spacing: -.02em; margin: 0 0 8px; }
+.share-missing p { color: var(--ui-sub); }
+.made-with { text-align: center; color: var(--ui-sub); font-size: 13px; margin: 20px 0 8px; }
+.made-with a { color: var(--orange-deep); font-weight: 700; }
+@media print { .share-main { max-width: none; padding: 0 !important; } .share-main .status, .made-with { display: none !important; } }
+
+/* ---------- share dialog ---------- */
+.share-link { display: flex; gap: 8px; margin-bottom: 12px; }
+.share-link input { flex: 1; min-width: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; }
+.share-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.share-buttons .btn { flex: 1 1 110px; text-decoration: none; }

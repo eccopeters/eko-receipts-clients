@@ -35,6 +35,19 @@ async function request(method, path, body, { redirectOn401 = true, contentType }
   return data;
 }
 
+/** Fetches a file from the API and returns it as a data: URL. */
+export async function dataUrl(path) {
+  const res = await fetch('/api' + path, { credentials: 'same-origin' });
+  if (!res.ok) throw new Error(`Server error (${res.status}).`);
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('Could not read the file.'));
+    r.readAsDataURL(blob);
+  });
+}
+
 export const api = {
   health: () => request('GET', '/health'),
   me: () => request('GET', '/auth/me'),
@@ -51,17 +64,7 @@ export const api = {
   uploadLogo: (file) => request('PUT', '/brand/logo', file, { contentType: file.type || 'application/octet-stream' }),
   deleteLogo: () => request('DELETE', '/brand/logo'),
   /** The logo as a data: URL, so previews and PNG exports never need another request. */
-  logoDataUrl: async (version) => {
-    const res = await fetch(`/api/brand/logo?v=${encodeURIComponent(version)}`, { credentials: 'same-origin' });
-    if (!res.ok) throw new Error(`Server error (${res.status}).`);
-    const blob = await res.blob();
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = () => reject(new Error('Could not read the logo.'));
-      r.readAsDataURL(blob);
-    });
-  },
+  logoDataUrl: (version) => dataUrl(`/brand/logo?v=${encodeURIComponent(version)}`),
   listDocuments: (params = {}) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
     return request('GET', '/documents' + (q.toString() ? '?' + q : ''));
@@ -70,6 +73,10 @@ export const api = {
   createDocument: (d) => request('POST', '/documents', d),
   updateDocument: (id, d) => request('PUT', `/documents/${id}`, d),
   deleteDocument: (id) => request('DELETE', `/documents/${id}`),
+  getShare: (id) => request('GET', `/documents/${id}/share`),
+  createShare: (id) => request('POST', `/documents/${id}/share`),
+  deleteShare: (id) => request('DELETE', `/documents/${id}/share`),
+  publicDocument: (token) => request('GET', `/public/d/${encodeURIComponent(token)}`, undefined, { redirectOn401: false }),
   nextNumber: (type, date) => request('GET', `/next-number?type=${encodeURIComponent(type)}&date=${encodeURIComponent(date || '')}`),
   billing: () => request('GET', '/billing'),
   checkout: () => request('POST', '/billing/checkout'),

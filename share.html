@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document — Eko Invoice &amp; Receipt Studio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/assets/eko-mark-orange.svg">
+  <style id="page-size"></style>
+</head>
+<body class="share-page">
+  <header class="topbar">
+    <div class="brand"><span id="share-from">Loading…</span></div>
+    <div class="topbar-actions" id="share-actions" hidden>
+      <button type="button" class="btn" data-action="pdf">Download PDF</button>
+      <button type="button" class="btn" data-action="png">Download PNG</button>
+    </div>
+  </header>
+
+  <main class="share-main">
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="share-missing" id="share-missing" hidden>
+      <h1>This link isn't working</h1>
+      <p id="share-missing-why">It may have been turned off by the business that sent it. Ask them for a new link.</p>
+    </div>
+    <div class="stage" id="stage">
+      <div class="scaler" id="scaler"><div id="doc"></div></div>
+    </div>
+    <p class="made-with" id="made-with" hidden>
+      Made with <a href="/" rel="noopener">Eko Invoice &amp; Receipt Studio</a>. Send your own invoices and receipts, free.
+    </p>
+  </main>
+
+  <script type="module" src="/src/share.js"></script>
+</body>
+</html>

@@ -535,6 +535,72 @@ async function downloadPng() {
   }
 }
 
+// ---------- share ----------
+// A secret link to the saved document; the client opens it at /d/<token>.
+const shareDialog = $('#share-dialog');
+let share = null; // { shared, url } for the open document
+const kindOf = (d) => (d.type === 'invoice' ? 'Invoice' : 'Receipt');
+function shareText() {
+  const c = calc(doc);
+  const amt = fmt(doc.type === 'invoice' ? c.total : c.paidNow, doc.currency);
+  const hi = doc.clientName ? `Hi ${doc.clientName}, here's` : "Here's";
+  return `${hi} your ${kindOf(doc).toLowerCase()} ${doc.number} for ${amt}${biz.name ? ' from ' + biz.name : ''}:`;
+}
+function renderShare(note = '') {
+  const body = $('#share-body');
+  const noteHtml = note ? `<p class="plan-note good" role="status">${esc(note)}</p>` : '';
+  if (!share || !share.shared) {
+    body.innerHTML = `${noteHtml}
+      <p class="plan-status">There's no link for ${esc(doc.number)} right now. Anyone who had the old one sees "This link isn't working".</p>
+      <button type="button" class="btn primary" data-action="share-on">Make a new link</button>`;
+    return;
+  }
+  const text = shareText();
+  const subject = `${kindOf(doc)} ${doc.number}${biz.name ? ' from ' + biz.name : ''}`;
+  body.innerHTML = `${noteHtml}
+    <p class="plan-status">Anyone with this link can see <b>${esc(doc.number)}</b> and download it. Changes you save show up on the link.</p>
+    <div class="share-link">
+      <input id="share-url" readonly value="${esc(share.url)}" aria-label="Link to ${esc(doc.number)}">
+      <button type="button" class="btn primary" data-action="share-copy">Copy</button>
+    </div>
+    <div class="share-buttons">
+      <a class="btn" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + share.url)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="btn" href="mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text + '\n\n' + share.url)}">Email</a>
+      ${navigator.share ? '<button type="button" class="btn" data-action="share-native">More…</button>' : ''}
+    </div>
+    <button type="button" class="btn ghost danger" data-action="share-off">Turn off link</button>`;
+}
+async function openShare() {
+  // The link shows the saved document, so save first.
+  if (!(await saveDoc())) return;
+  try {
+    share = await api.createShare(doc.id);
+  } catch (e) { status(e.message); return; }
+  renderShare();
+  if (!shareDialog.open) shareDialog.showModal();
+}
+async function copyShare() {
+  const input = $('#share-url');
+  try { await navigator.clipboard.writeText(share.url); }
+  catch { input.select(); document.execCommand('copy'); }
+  renderShare('Link copied. Paste it into a chat or email.');
+}
+async function shareOff(btn) {
+  if (!confirm(`Turn off the link for ${doc.number}? Anyone who has it won't be able to open it.`)) return;
+  btn.disabled = true;
+  try { share = await api.deleteShare(doc.id); renderShare('Link turned off.'); }
+  catch (e) { btn.disabled = false; renderShare(e.message); }
+}
+async function shareOn(btn) {
+  btn.disabled = true;
+  try { share = await api.createShare(doc.id); renderShare('New link ready.'); }
+  catch (e) { btn.disabled = false; renderShare(e.message); }
+}
+async function shareNative() {
+  try { await navigator.share({ title: `${kindOf(doc)} ${doc.number}`, text: shareText(), url: share.url }); }
+  catch { /* cancelled */ }
+}
+
 // ---------- saved drawer ----------
 const drawer = $('#drawer');
 let searchTimer = null;
@@ -606,6 +672,11 @@ document.addEventListener('click', (e) => {
     const rows = $$('#items .item-row'); $('.desc', rows[rows.length - 1]).focus();
   }
   else if (act === 'save') saveDoc();
+  else if (act === 'share') openShare();
+  else if (act === 'share-copy') copyShare();
+  else if (act === 'share-native') shareNative();
+  else if (act === 'share-off') shareOff(a);
+  else if (act === 'share-on') shareOn(a);
   else if (act === 'pdf') downloadPdf();
   else if (act === 'png') downloadPng();
   else if (act === 'to-receipt') receiptFromInvoice();

@@ -2,6 +2,16 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://api.receipts.ekopeters.com.ng/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://api.receipts.ekopeters.com.ng/api/:path*" },
+    { "source": "/d/:token", "destination": "/share" }
+  ],
+  "headers": [
+    {
+      "source": "/d/:token",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
   ]
 }
