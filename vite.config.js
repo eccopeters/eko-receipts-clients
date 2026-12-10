@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 const pages = {
   index: 'index.html', login: 'login.html', signup: 'signup.html', forgot: 'forgot.html',
   reset: 'reset.html', verify: 'verify.html', app: 'app.html', share: 'share.html', join: 'join.html', render: 'render.html',
+  terms: 'terms.html', privacy: 'privacy.html',
 };
 
 // Serve /login, /app etc. without ".html" in dev and preview, like Vercel (cleanUrls) and the Go server do,
