@@ -274,7 +274,7 @@ function planBodyHtml(p) {
     <p class="plan-usage"><b>${used} of ${p.limit}</b> free documents used this month. ${full ? 'You can make new ones again on' : 'The count starts again on'} ${longDate(p.resetsAt)}. Editing and downloading are always free.</p>
     <div class="plan-offer">
       <h3><span>Pro</span><span class="price">${esc(money(p.price))}<small> / month</small></span></h3>
-      <ul><li>Unlimited new invoices and receipts</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
+      <ul><li>Unlimited new invoices and receipts</li><li>Invite your team</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
       ${action}
     </div>`;
 }
@@ -782,6 +782,92 @@ async function dashRemind(id, btn) {
   if (await loadDoc(id, btn)) { dashDialog.close(); openShare({ save: false, remind: u }); }
 }
 
+// ---------- team ----------
+// The people in this business, invites, and the other businesses this person belongs to.
+const teamDialog = $('#team-dialog');
+let teamNote = { text: '', good: false };
+async function openTeam() {
+  if (!teamDialog.open) teamDialog.showModal();
+  await renderTeam();
+}
+async function renderTeam() {
+  let t, list;
+  try { [t, list] = await Promise.all([api.team(), api.businesses()]); }
+  catch (e) { $('#team-body').innerHTML = `<p class="plan-note">${esc(e.message)}</p>`; return; }
+  const current = list.find((b) => b.current) || {};
+  $('#team-title').textContent = `Team · ${current.name || ''}`;
+  const note = teamNote.text ? `<p class="plan-note${teamNote.good ? ' good' : ''}" role="status">${esc(teamNote.text)}</p>` : '';
+  teamNote = { text: '', good: false };
+  const members = t.members.map((m) => `<li>
+      <div class="meta"><strong>${esc(m.name || m.email)}${m.you ? ' <span class="you">(you)</span>' : ''}</strong><span>${esc(m.email)}</span></div>
+      <span class="role ${m.role}">${m.role === 'owner' ? 'Owner' : 'Member'}</span>
+      ${m.role !== 'owner' && (t.isOwner || m.you) ? `<button type="button" class="btn small ghost danger" data-action="team-remove" data-id="${m.userId}" data-name="${esc(m.name || m.email)}" data-you="${m.you ? 1 : ''}">${m.you ? 'Leave' : 'Remove'}</button>` : ''}
+    </li>`).join('');
+  const invites = t.invites.map((i) => `<li>
+      <div class="meta"><strong>${esc(i.email)}</strong><span>Invited · link works until ${esc(niceDate(i.expiresAt.slice(0, 10)))}</span></div>
+      <button type="button" class="btn small ghost" data-action="team-resend" data-email="${esc(i.email)}">Send again</button>
+      <button type="button" class="btn small ghost danger" data-action="team-cancel" data-id="${i.id}">Cancel</button>
+    </li>`).join('');
+  let inviteBox = '';
+  if (t.isOwner && t.canInvite) {
+    inviteBox = `<form class="invite-form" id="invite-form" novalidate>
+        <label class="visually-hidden" for="invite-email">Email address to invite</label>
+        <input type="email" id="invite-email" name="email" placeholder="colleague@example.com" autocomplete="off" required>
+        <button type="submit" class="btn primary">Send invite</button>
+      </form>
+      <p class="plan-fine">They'll get an email with a link to join. Members can make, edit and share documents; only you manage billing and the team.</p>`;
+  } else if (t.isOwner) {
+    inviteBox = `<div class="plan-offer"><p class="plan-status">Invite the people who make invoices with you. Teams are part of Pro.</p>
+      <button type="button" class="btn primary" data-action="team-upgrade">See Pro</button></div>`;
+  }
+  const others = list.filter((b) => !b.current);
+  const switcher = others.length ? `<h3 class="dash-sub">Your other businesses</h3><ul class="dash-list">${others.map((b) => `<li>
+      <div class="meta"><strong>${esc(b.name)}</strong><span>${b.role === 'owner' ? 'Owner' : 'Member'}</span></div>
+      <button type="button" class="btn small" data-action="switch-business" data-id="${b.id}">Switch</button></li>`).join('')}</ul>` : '';
+  $('#team-body').innerHTML = `${note}
+    <ul class="dash-list team-list">${members}${invites}</ul>
+    ${inviteBox}
+    ${switcher}`;
+  const f = $('#invite-form');
+  if (f) f.addEventListener('submit', (e) => { e.preventDefault(); sendInvite(f.elements.email.value, $('[type=submit]', f)); });
+}
+async function sendInvite(email, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const inv = await api.inviteMember(email);
+    teamNote = { text: `Invite sent to ${inv.email}.`, good: true };
+  } catch (e) {
+    teamNote = { text: e.message, good: false };
+  }
+  await renderTeam();
+  if (!teamNote.good && $('#invite-email')) { /* keep what they typed */ }
+}
+async function teamRemove(a) {
+  const you = !!a.dataset.you;
+  if (!confirm(you ? `Leave ${biz.name || 'this business'}? You'll need a new invite to come back.` : `Remove ${a.dataset.name} from the team? They won't be able to open this business any more.`)) return;
+  a.disabled = true;
+  try {
+    await api.removeMember(+a.dataset.id);
+    if (you) { location.href = '/app'; return; }
+    teamNote = { text: `${a.dataset.name} was removed.`, good: true };
+  } catch (e) { teamNote = { text: e.message, good: false }; }
+  renderTeam();
+}
+async function teamCancel(a) {
+  a.disabled = true;
+  try { await api.cancelInvite(+a.dataset.id); teamNote = { text: 'Invite cancelled. The link no longer works.', good: true }; }
+  catch (e) { teamNote = { text: e.message, good: false }; }
+  renderTeam();
+}
+async function switchBusiness(a) {
+  a.disabled = true;
+  try {
+    await api.switchBusiness(+a.dataset.id);
+    try { localStorage.removeItem(KEY_DRAFT); } catch { /* ignore */ } // the draft belongs to the other business
+    location.href = '/app';
+  } catch (e) { a.disabled = false; teamNote = { text: e.message, good: false }; renderTeam(); }
+}
+
 // ---------- saved drawer ----------
 const drawer = $('#drawer');
 let searchTimer = null;
@@ -855,6 +941,12 @@ document.addEventListener('click', (e) => {
   else if (act === 'client-delete') deleteClient(+a.dataset.id, a);
   else if (act === 'client-invoice') invoiceFor(+a.dataset.id);
   else if (act === 'open-dashboard') openDashboard();
+  else if (act === 'open-team') openTeam();
+  else if (act === 'team-remove') teamRemove(a);
+  else if (act === 'team-cancel') teamCancel(a);
+  else if (act === 'team-resend') { a.disabled = true; sendInvite(a.dataset.email); }
+  else if (act === 'team-upgrade') { teamDialog.close(); openPlan(); }
+  else if (act === 'switch-business') switchBusiness(a);
   else if (act === 'dash-open') dashOpen(+a.dataset.id, a);
   else if (act === 'dash-receipt') dashReceipt(+a.dataset.id, a);
   else if (act === 'dash-remind') dashRemind(+a.dataset.id, a);
