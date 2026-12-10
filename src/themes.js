@@ -17,6 +17,10 @@ export const THEMES = [
   { id: 'terminal', name: 'Terminal', design: true, layout: 'slip', blurb: 'Printed by a command in a dark terminal' },
   { id: 'kraft', name: 'Kraft tag', design: true, layout: 'slip', blurb: 'A shipping tag on kraft paper, tied with string' },
   { id: 'airmail', name: 'Airmail', design: true, layout: 'slip', blurb: 'A typed letter on striped airmail paper' },
+  { id: 'printer', name: 'Receipt printer', design: true, layout: 'slip', blurb: 'Printing out of a machine over a tiled wall, with tape labels' },
+  { id: 'giftbox', name: 'Gift box', design: true, layout: 'slip', blurb: 'Wrapping paper, a satin ribbon and a bow' },
+  { id: 'newspaper', name: 'Newspaper', design: true, layout: 'a4', blurb: 'A front page: your payment is the headline' },
+  { id: 'blueprint', name: 'Blueprint', design: true, layout: 'a4', blurb: 'White lines on a blue grid, with a title block' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",

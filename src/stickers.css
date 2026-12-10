@@ -1,0 +1,15 @@
+/* Stickers (stickers.js): drawn over any document, under the Free watermark. */
+.doc .stk-layer { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+.doc .stk { position: absolute; line-height: 1; }
+.doc .stk > svg, .doc .stk-words > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.doc .stk-head { font-family: var(--font-head); font-weight: 800; letter-spacing: .02em; }
+.doc .stk-words { width: 100%; }
+.doc .stk-tape { padding: .7em 1.2em; text-align: center; font-family: Inter, sans-serif; font-weight: 700; letter-spacing: .12em; line-height: 1.15; overflow-wrap: anywhere;
+  clip-path: polygon(0 0, 100% 0, 97.5% 20%, 100% 40%, 97.5% 60%, 100% 80%, 97.5% 100%, 0 100%, 2.5% 80%, 0 60%, 2.5% 40%, 0 20%);
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, .18); }
+.doc .stk-note { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 12%; box-sizing: border-box; text-align: center;
+  font-family: var(--font-hand); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; box-shadow: 0 6px 10px -4px rgba(0, 0, 0, .3);
+  background-image: linear-gradient(225deg, rgba(0, 0, 0, .1) 0 9%, transparent 9.2%) !important; }
+.doc .stk-text { font-family: var(--font-hand); font-weight: 700; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.doc .stk-tick { display: flex; align-items: center; gap: .5em; font-family: Inter, sans-serif; font-weight: 700; letter-spacing: .08em; line-height: 1.15; overflow-wrap: anywhere; }
+.doc .stk-tick svg { width: 2.4em; height: 2.4em; flex: none; }
