@@ -1,4 +1,5 @@
 import './fonts.js';
+import './docs.css';
 import './styles.css';
 import { toPng, getFontEmbedCSS } from 'html-to-image';
 import { api } from './api.js';
@@ -378,6 +379,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'to-receipt') receiptFromInvoice();
   else if (act === 'duplicate') duplicate();
   else if (act === 'export-json') exportJson();
+  else if (act === 'sign-out') signOut();
   else if (act === 'retry-fonts') { status('Loading fonts…'); ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); status(ok ? 'Brand fonts loaded.' : 'Fonts still not loading.'); }); }
 });
 document.addEventListener('keydown', (e) => {
@@ -386,9 +388,25 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- start ----------
-window.EkoStudio = { calc: () => calc(doc), get doc() { return doc; } };
-fillForm();
-ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
-api.getSettings().then((s) => { biz = { ...biz, ...s }; fillBiz(); renderPreview(); }).catch((e) => status(e.message));
-fillNumber();
-refreshSaved();
+async function signOut() {
+  try { await api.logout(); } catch { /* signed out anyway */ }
+  try { localStorage.removeItem(KEY_DRAFT); } catch { /* ignore */ }
+  location.href = '/login';
+}
+
+async function start() {
+  // Nothing loads until we know who is signed in; a 401 sends the browser to /login.
+  let user;
+  try { ({ user } = await api.me()); } catch (e) { if (e.status !== 401) { document.documentElement.classList.remove('auth-pending'); status(e.message); } return; }
+  $('#who').textContent = user.name || user.email;
+  $('#who').title = user.email;
+  document.documentElement.classList.remove('auth-pending');
+
+  window.EkoStudio = { calc: () => calc(doc), get doc() { return doc; } };
+  fillForm();
+  ensureFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); });
+  api.getSettings().then((s) => { biz = { ...biz, ...s }; fillBiz(); renderPreview(); }).catch((e) => status(e.message));
+  fillNumber();
+  refreshSaved();
+}
+start();

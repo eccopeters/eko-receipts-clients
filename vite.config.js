@@ -1,16 +1,36 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
+// Three pages: the landing page (/), sign-in (/login) and the studio itself (/app).
+const pages = { index: 'index.html', login: 'login.html', app: 'app.html' };
+
+// Serve /login and /app without ".html" in dev and preview, like Vercel (cleanUrls) and the Go server do.
+const cleanUrls = () => {
+  const rewrite = (req, _res, next) => {
+    const [path, query] = req.url.split('?');
+    if (path === '/login' || path === '/app') req.url = path + '.html' + (query ? '?' + query : '');
+    next();
+  };
+  return {
+    name: 'clean-urls',
+    configureServer(server) { server.middlewares.use(rewrite); },
+    configurePreviewServer(server) { server.middlewares.use(rewrite); },
+  };
+};
+
 // In development the Go API runs on :8080; Vite forwards /api calls to it.
+const proxy = { '/api': { target: process.env.VITE_API_TARGET || 'http://localhost:8080', changeOrigin: true } };
+
 export default defineConfig({
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': { target: process.env.VITE_API_TARGET || 'http://localhost:8080', changeOrigin: true },
-    },
-  },
+  plugins: [cleanUrls()],
+  server: { port: 5173, proxy },
+  preview: { proxy },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
+    rollupOptions: {
+      input: Object.fromEntries(Object.entries(pages).map(([k, f]) => [k, resolve(import.meta.dirname, f)])),
+    },
   },
 });
