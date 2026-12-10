@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 // The landing page (/), the account pages and the studio itself (/app).
 const pages = {
   index: 'index.html', login: 'login.html', signup: 'signup.html', forgot: 'forgot.html',
-  reset: 'reset.html', verify: 'verify.html', app: 'app.html', home: 'home.html', share: 'share.html', join: 'join.html', render: 'render.html',
+  reset: 'reset.html', verify: 'verify.html', app: 'app.html', home: 'home.html', welcome: 'welcome.html', share: 'share.html', join: 'join.html', render: 'render.html',
   terms: 'terms.html', privacy: 'privacy.html',
 };
 

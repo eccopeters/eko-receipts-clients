@@ -59,3 +59,14 @@
   .start-card small { font-size: 12px; }
   .docs-tools, .docs-tools input[type="search"] { width: 100%; }
 }
+
+.setup-card { position: relative; margin-top: 22px; padding: 18px 20px; border-radius: 16px; background: #FFF6EE; border: 1px solid #F6CDAE; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.setup-card h2 { margin: 0 0 2px; font-size: 17px; }
+.setup-card p { margin: 0; color: var(--ui-sub); font-size: 13.5px; }
+.setup-card > div { flex: 1 1 240px; }
+.setup-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.setup-list li a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--ui-line); color: var(--ui-text); text-decoration: none; font-size: 13.5px; font-weight: 600; }
+.setup-list li a::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #D9C7B5; }
+.setup-list li.done a { color: var(--ui-sub); font-weight: 500; }
+.setup-list li.done a::before { content: '✓'; border: 0; background: #2E6B2A; color: #fff; font-size: 10px; display: grid; place-items: center; }
+.setup-close { position: absolute; top: 6px; right: 6px; height: 32px; width: 32px; }

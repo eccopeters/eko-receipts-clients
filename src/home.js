@@ -10,11 +10,13 @@ import { calc, fmt, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
 import { brandOf, brandFaces } from './brand.js';
 import { tilesHtml, unpaidHtml, recurringHtml } from './dashboard.js';
+import { setupDone, markSetupDone, setupSteps } from './setup.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const PAGE = 24;
 
 let biz = {};
+let businessId = 0;
 let plan = null;
 let dash = null;
 let docs = [];
@@ -198,11 +200,26 @@ document.addEventListener('click', async (e) => {
     try { await api.logout(); } catch { /* signed out anyway */ }
     try { localStorage.removeItem('eko.draft.v2'); } catch { /* ignore */ }
     location.href = '/login';
+  } else if (b.dataset.action === 'setup-dismiss') {
+    markSetupDone(businessId);
+    $('#setup-card').hidden = true;
   } else if (b.dataset.action === 'resend-verification') {
     b.disabled = true;
     try { await api.resendVerification(); b.textContent = 'Sent. Check your inbox.'; } catch (err) { status(err.message); b.disabled = false; }
   }
 });
+
+// Until setup is finished or hidden, a card lists what's still missing.
+function drawSetup() {
+  const card = $('#setup-card');
+  const steps = setupSteps(biz);
+  const left = steps.filter((x) => !x.done);
+  card.hidden = !biz.name || setupDone(businessId) || !left.length;
+  if (card.hidden) return;
+  $('#setup-count').textContent = `${steps.length - left.length} of ${steps.length} done. It makes your documents look like yours.`;
+  $('#setup-list').innerHTML = steps.map((x) => `<li class="${x.done ? 'done' : ''}"><a href="/welcome${x.hash}">${esc(x.label)}</a></li>`).join('');
+  $('#setup-go').href = '/welcome' + left[0].hash;
+}
 
 async function loadBrand() {
   try {
@@ -229,7 +246,8 @@ async function start() {
   document.documentElement.classList.remove('auth-pending');
 
   // The pictures need the brand and the plan (for the watermark); draw them once both are known.
-  const ready = Promise.all([loadBrand(), loadPlan()]);
+  businessId = business ? business.id : 0;
+  const ready = Promise.all([loadBrand().then(drawSetup), loadPlan()]);
   loadDashboard();
   loadRecurring();
   await ready;

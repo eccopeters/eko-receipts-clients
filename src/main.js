@@ -7,8 +7,9 @@ import { ensureFonts } from './fonts.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
 import { paletteFromImage } from './logocolors.js';
+import { prepareLogo, loadPixels, findBackground, cutoutFrom } from './bgremove.js';
 import { INTERVALS } from './dashboard.js';
-import { DEFAULT_COLOR, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
+import { DEFAULT_COLOR, QUICK_COLORS, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
 
 // ---------- helpers ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -123,10 +124,7 @@ const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acct
 
 // ---------- brand ----------
 const BRAND_FIELDS = ['brandColor', 'headingFont', 'handFont'];
-const SWATCHES = [
-  ['#FF751F', 'Eko orange'], ['#E63946', 'Red'], ['#D81B60', 'Pink'], ['#7B2CBF', 'Purple'], ['#3A56D4', 'Blue'],
-  ['#0E7C86', 'Teal'], ['#2A9D4B', 'Green'], ['#F4B400', 'Yellow'], ['#1F140D', 'Espresso'],
-];
+const SWATCHES = QUICK_COLORS;
 const brandFonts = () => ensureFonts(brandFaces(brandOf(biz)));
 
 $('[name="br_headingFont"]').innerHTML = Object.entries(HEADING_FONTS).map(([k, f]) => `<option value="${k}">${esc(f.label)}</option>`).join('');
@@ -200,7 +198,57 @@ async function matchBrandToLogo() {
   if (top && current === DEFAULT_COLOR && top !== DEFAULT_COLOR) {
     keepBrandHint = true;
     setBrandColor(top);
-    $('#brand-hint').textContent = `Logo saved. We matched your brand colour to it (${top}). Pick another below any time.`;
+    return top;
+  }
+  return '';
+}
+
+// Background removal: a logo on a plain colour gets that colour taken off.
+let logoBg = null; // { version, color, pixels } of the shown logo when it has a plain background
+let keptOriginal = null; // { blob } of the logo before its background was taken off, for undo
+async function checkLogoBackground() {
+  const v = biz.logoVersion || 0, src = biz.logo;
+  logoBg = null; $('#logo-cutout').hidden = true;
+  if (!src) return;
+  try {
+    const px = await loadPixels(src);
+    const bg = findBackground(px);
+    if ((biz.logoVersion || 0) !== v || !bg || !bg.color) return;
+    logoBg = { version: v, color: bg.color, pixels: px };
+    $('#logo-cutout').hidden = false;
+  } catch { /* leave the button hidden */ }
+}
+async function saveLogoBlob(blob) {
+  const saved = await api.uploadLogo(blob);
+  biz = { ...biz, logoVersion: saved.logoVersion };
+  await syncLogo();
+}
+async function removeLogoBackground(btn) {
+  if (!logoBg) return;
+  btn.disabled = true;
+  const hint = $('#brand-hint');
+  try {
+    const original = await (await fetch(biz.logo)).blob();
+    const cut = await cutoutFrom(logoBg.pixels, logoBg.color, false);
+    if (!cut) { hint.textContent = 'There was nothing left after taking the background off, so we kept your logo as it is.'; return; }
+    await saveLogoBlob(cut.blob);
+    keptOriginal = { blob: original };
+    hint.innerHTML = 'Background removed. <button type="button" class="link-btn" data-action="logo-undo-cutout">Undo</button>';
+  } catch (e) {
+    hint.textContent = 'Could not remove the background: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function undoLogoCutout() {
+  if (!keptOriginal) return;
+  const hint = $('#brand-hint');
+  try {
+    await saveLogoBlob(keptOriginal.blob);
+    keptOriginal = null;
+    hint.textContent = 'Your logo is back as you uploaded it.';
+  } catch (e) {
+    hint.textContent = 'Could not put it back: ' + e.message;
   }
 }
 
@@ -216,7 +264,7 @@ let logoLoading = null;
 async function syncLogo() {
   const v = biz.logoVersion || 0;
   if (v === logoShown || logoLoading === v) return;
-  if (!v) { biz.logo = ''; logoShown = 0; renderLogoUi(); renderPreview(); logoColors(); return; }
+  if (!v) { biz.logo = ''; logoShown = 0; renderLogoUi(); renderPreview(); logoColors(); checkLogoBackground(); return; }
   logoLoading = v;
   renderLogoUi();
   try {
@@ -230,6 +278,7 @@ async function syncLogo() {
   }
   renderLogoUi(); renderPreview();
   logoColors();
+  checkLogoBackground();
 }
 
 $('#logo-file').addEventListener('change', async (e) => {
@@ -237,16 +286,20 @@ $('#logo-file').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!file) return;
   const hint = $('#brand-hint');
-  if (file.size > 512 * 1024) { hint.textContent = 'That file is bigger than 512 KB. Try a smaller image.'; return; }
   const btn = e.target.closest('.file-btn');
   btn.classList.add('busy');
-  hint.textContent = 'Uploading…';
+  hint.textContent = 'Getting your logo ready…';
   try {
-    const saved = await api.uploadLogo(file);
-    biz = { ...biz, logoVersion: saved.logoVersion };
-    await syncLogo();
-    hint.textContent = 'Logo saved. It is on every document now.';
-    await matchBrandToLogo();
+    // Big files are shrunk, and a plain background is taken off automatically (with undo).
+    const prep = await prepareLogo(file);
+    hint.textContent = 'Uploading…';
+    await saveLogoBlob((prep.cutout || prep.original).blob);
+    keptOriginal = prep.cutout ? { blob: prep.original.blob } : null;
+    const matched = await matchBrandToLogo();
+    hint.innerHTML = (prep.cutout
+      ? 'Logo saved. We took its background off so it blends into your documents. <button type="button" class="link-btn" data-action="logo-undo-cutout">Keep the background</button>'
+      : 'Logo saved. It is on every document now.')
+      + (matched ? ` We matched your brand colour to it (${matched}).` : '');
   } catch (err) {
     hint.textContent = 'Logo not saved: ' + err.message;
   } finally {
@@ -1050,6 +1103,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'duplicate') duplicate();
   else if (act === 'export-json') exportJson();
   else if (act === 'sign-out') signOut();
+  else if (act === 'logo-cutout') removeLogoBackground(a);
+  else if (act === 'logo-undo-cutout') undoLogoCutout();
   else if (act === 'resend-verification') resendVerification(a);
   else if (act === 'remove-logo') removeLogo();
   else if (act === 'open-plan') openPlan();
@@ -1075,7 +1130,12 @@ async function openFromUrl() {
   if (panel === 'plan') { await refreshPlan(); openPlan(); return; }
   if (panel === 'team') { openTeam(); return; }
   if (panel === 'clients') { toggleClients(); return; }
-  if (kind === 'invoice' || kind === 'receipt') { newDoc(kind); return; }
+  if (kind === 'invoice' || kind === 'receipt') {
+    newDoc(kind);
+    const layout = q.get('layout');
+    if (layout === 'slip' || layout === 'a4') { doc.layout = layout; saveDraft(); fillForm(); }
+    return;
+  }
   try {
     doc = fromServer(await api.getDocument(id)); saveDraft(); fillForm(); fillNumber();
     status(`Opened ${doc.number}.`);

@@ -1,4 +1,4 @@
-// Sign-up page: creates the account and its business, then opens the studio.
+// Sign-up page: creates the account and its business, then opens the setup wizard.
 import { $, nextPage, carryNext, passwordToggles, formUi } from './authform.js';
 import { api } from './api.js';
 
@@ -19,7 +19,8 @@ form.addEventListener('submit', async (e) => {
   ui.busy(true);
   try {
     await api.signup(v);
-    location.replace(nextPage());
+    // New accounts go to the optional setup wizard, unless they were on their way somewhere.
+    location.replace(new URLSearchParams(location.search).get('next') ? nextPage() : '/welcome');
   } catch (err) {
     ui.busy(false);
     const field = err.status === 409 ? f.email : null;
