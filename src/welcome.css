@@ -62,3 +62,7 @@
   .tpl .thumb { height: 180px; }
   .choice-img { height: 100px; }
 }
+
+.season-tpl { margin-top: 22px; }
+.season-title { font-size: 16px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; }
+.season-title span { font-size: 12.5px; font-weight: 500; color: #B3122E; background: #FBE9EC; border-radius: 999px; padding: 2px 9px; }

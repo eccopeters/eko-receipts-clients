@@ -12,6 +12,8 @@ import { renderSlip, renderA4 } from './templates.js';
 import { DEFAULT_COLOR, QUICK_COLORS, normalizeColor, brandOf, brandFaces } from './brand.js';
 import { paletteFromImage } from './logocolors.js';
 import { prepareLogo, cutoutFrom } from './bgremove.js';
+import { sampleDoc, newDocUrl, fitInto } from './samples.js';
+import { SEASONS, inSeason, seasonThemes, designThemes } from './themes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -24,20 +26,7 @@ let logoColors = [];
 let previewType = 'receipt';
 
 // ---------- preview ----------
-const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-function sample(type, layout = 'slip') {
-  const prefix = biz.docPrefix || 'INV';
-  const year = today().slice(0, 4);
-  return {
-    type, layout, tilt: layout === 'slip', currency: 'NGN',
-    number: `${prefix}-${type === 'invoice' ? 'INV' : 'RCT'}-${year}-001`, date: today(), due: 'On receipt', dueDate: '',
-    clientName: 'Your client', forLine: 'Your product or service', invoiceRef: '',
-    items: [{ desc: 'Your product or service', qty: 2, rate: 15000 }, { desc: 'Delivery', qty: 1, rate: 3000 }],
-    discount: 0, taxRate: 0, paidNow: type === 'receipt' ? 33000 : 0, paidBefore: 0, method: 'Bank transfer', reference: '',
-    noteShow: false, noteBadge: '', noteText: '',
-    terms: type === 'invoice' ? 'Payment is due on receipt of this invoice.' : 'Thank you for your payment.',
-  };
-}
+const sample = (type, layout = 'slip', template = '') => sampleDoc(biz, type, layout, template);
 const draw = (d) => (d.layout === 'a4' ? renderA4 : renderSlip)(d, calc(d), { ...biz, name: biz.name || 'Your business' });
 
 function renderPreview() {
@@ -230,21 +219,32 @@ const STYLES = [
   { type: 'invoice', layout: 'slip', name: 'Invoice', sub: 'Slip, great for sharing on WhatsApp' },
   { type: 'invoice', layout: 'a4', name: 'Invoice', sub: 'Full page, for printing' },
 ];
-function drawTemplates() {
-  const grid = $('#tpl-grid');
-  grid.innerHTML = STYLES.map((s) => `<li><a class="tpl" href="/app?new=${s.type}&layout=${s.layout}">
+// In season (Christmas runs 1 December to 6 January) the seasonal templates are offered too.
+function seasonStyles() {
+  const out = [];
+  for (const id of Object.keys(SEASONS)) {
+    if (!inSeason(id)) continue;
+    for (const t of seasonThemes(id)) out.push({ type: 'receipt', layout: 'slip', template: t.id, name: t.name, sub: t.blurb });
+  }
+  return out;
+}
+function drawGrid(grid, styles) {
+  grid.innerHTML = styles.map((s) => `<li><a class="tpl" href="${newDocUrl(s.type, s.layout, s.template)}">
       <div class="thumb"><div class="thumb-scaler"></div></div>
       <span class="tpl-name"><strong>${s.name}</strong><small>${s.sub}</small></span></a></li>`).join('');
   $$('li', grid).forEach((li, i) => {
-    const sc = $('.thumb-scaler', li);
-    sc.innerHTML = draw(sample(STYLES[i].type, STYLES[i].layout));
-    const box = $('.thumb', li);
-    const fitThumb = () => {
-      const inner = sc.firstElementChild; if (!inner.offsetWidth) return;
-      sc.style.transform = `translateX(-50%) scale(${(box.clientWidth - 24) / inner.offsetWidth})`;
-    };
-    fitThumb(); new ResizeObserver(fitThumb).observe(box);
+    $('.thumb-scaler', li).innerHTML = draw(sample(styles[i].type, styles[i].layout, styles[i].template));
+    fitInto($('.thumb', li));
   });
+}
+// The full designs: A4 ones shown as an invoice, slip ones as a receipt.
+const designStyles = () => designThemes().map((t) => ({ type: t.layout === 'a4' ? 'invoice' : 'receipt', layout: t.layout, template: t.id, name: t.name, sub: t.blurb }));
+function drawTemplates() {
+  drawGrid($('#tpl-grid'), STYLES);
+  drawGrid($('#design-grid'), designStyles());
+  const seasonal = seasonStyles();
+  $('#season-tpl').hidden = !seasonal.length;
+  if (seasonal.length) drawGrid($('#season-grid'), seasonal);
 }
 
 // ---------- start-up ----------
