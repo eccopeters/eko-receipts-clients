@@ -27,6 +27,12 @@
     </div>
   </header>
 
+  <dialog class="plan-dialog repeat-dialog" id="repeat-dialog" aria-labelledby="repeat-title">
+    <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
+    <h2 id="repeat-title">Repeat this invoice</h2>
+    <div id="repeat-body"></div>
+  </dialog>
+
   <dialog class="plan-dialog team-dialog" id="team-dialog" aria-labelledby="team-title">
     <form method="dialog"><button class="icon-btn plan-close" aria-label="Close">✕</button></form>
     <h2 id="team-title">Team</h2>
@@ -191,6 +197,7 @@
           <button type="button" class="btn" data-action="pdf">Download PDF</button>
           <button type="button" class="btn" data-action="png">Download PNG</button>
           <button type="button" class="btn" data-action="to-receipt" data-show="invoice">Make receipt from this invoice</button>
+          <button type="button" class="btn ghost" data-action="repeat" data-show="invoice">Repeat…</button>
           <button type="button" class="btn ghost" data-action="duplicate">Duplicate</button>
         </div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
