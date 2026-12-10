@@ -353,4 +353,10 @@ button.who:hover { color: var(--ui-text); }
 .tp-sw.tp-till { background: linear-gradient(90deg, var(--sw) 0 34%, #FBFAF6 34% 66%, var(--sw) 66%) !important; }
 .tp-sw.tp-ticket { background: radial-gradient(circle at 50% 50%, #F7EBD4 0 8px, transparent 8.5px), var(--sw) !important; }
 .tp-sw.tp-riso { background: linear-gradient(160deg, #F3F2EE 0 55%, #F0A2A4 100%) !important; box-shadow: inset 0 0 0 3px var(--sw) !important; }
+.tp-sw.tp-swiss { background: radial-gradient(circle at 78% 30%, var(--sw) 0 7px, transparent 7.5px), linear-gradient(180deg, transparent 62%, #111 62% 70%, transparent 70%), #F5F4F0 !important; }
+.tp-sw.tp-ledger { background: linear-gradient(90deg, transparent 22%, rgba(214,72,72,.7) 22% 27%, transparent 27%), repeating-linear-gradient(180deg, transparent 0 4px, rgba(76,128,160,.45) 4px 5px), #FBF6E6 !important; }
+.tp-sw.tp-bento { background: linear-gradient(90deg, #fff 0 46%, transparent 46% 54%, var(--sw) 54%) top / 100% 46% no-repeat, linear-gradient(90deg, #15171C 0 46%, transparent 46% 54%, #fff 54%) bottom / 100% 46% no-repeat, #E9EBEF !important; }
+.tp-sw.tp-terminal { background: linear-gradient(90deg, var(--sw) 0 34%, transparent 34%) 6px 9px / 60% 2px no-repeat, linear-gradient(90deg, #5BE38C 0 20%, transparent 20%) 6px 15px / 60% 2px no-repeat, #0C0F0D !important; box-shadow: inset 0 0 0 3px var(--sw) !important; }
+.tp-sw.tp-kraft { background: radial-gradient(circle at 50% 30%, #B98B5E 0 3px, transparent 3.5px), linear-gradient(180deg, #F7F1E3, #F7F1E3) center / 60% 80% no-repeat, #B98B5E !important; }
+.tp-sw.tp-airmail { background: repeating-linear-gradient(45deg, var(--sw) 0 4px, #FBF8F1 4px 6px, #C8323C 6px 10px, #FBF8F1 10px 12px) !important; box-shadow: inset 0 0 0 6px #FBF8F1, inset 0 0 0 7px rgba(0,0,0,.06) !important; }
 .tpl-pick.is-design small { color: var(--ui-sub); }

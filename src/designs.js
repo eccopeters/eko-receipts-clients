@@ -350,4 +350,252 @@ function riso(d, c, biz) {
   </div>`;
 }
 
-export const DESIGNS = { block, midnight, till, ticket, 'ink-engraving': inkEngraving, riso };
+// =====================================================================
+// 7. Swiss grid (A4): a strict grid, very large plain type, numbered
+//    sections and one big circle in the brand colour.
+// =====================================================================
+function swiss(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const rows = p.lines.map((l) => `<tr><td class="sw-n">${String(l.n).padStart(2, '0')}</td><td class="sw-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const word = p.isInv ? 'invoice.' : 'receipt.';
+  return `<div class="doc dz dz-swiss${p.lines.length + p.sums.length > 6 ? ' sw-compact' : ''}" style="${docStyle(b)}">
+    <div class="sw-dot" aria-hidden="true"><span>${p.st.stamp.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</span></div>
+    <header class="sw-top">
+      <div class="sw-logo">${logoHtml(b, 38, { maxWidth: 220 })}</div>
+      <div class="sw-topmeta"><div><span>No.</span>${p.number}</div><div><span>Date</span>${p.date}</div></div>
+    </header>
+    <h1 class="sw-h1">${word}</h1>
+    <div class="sw-rule"></div>
+    <section class="sw-cols">
+      <div><div class="sw-k"><b>01</b> ${p.isInv ? 'Billed to' : 'Received from'}</div><div class="sw-v sw-big">${p.client || '&nbsp;'}</div>${p.forLine ? `<div class="sw-v">${p.forLine}</div>` : ''}</div>
+      <div><div class="sw-k"><b>02</b> From</div><div class="sw-v sw-big">${p.name}</div><div class="sw-v">${[p.owner, p.phone].filter(Boolean).join('<br>')}</div></div>
+      <div><div class="sw-k"><b>03</b> ${p.isInv ? 'Due' : 'Paid by'}</div><div class="sw-v sw-big">${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</div><div class="sw-v">${p.isInv ? 'Use the invoice no. as your transfer note' : (d.reference ? 'Ref. ' + esc(d.reference) : '')}</div></div>
+    </section>
+    <div class="sw-k sw-k-items"><b>04</b> Items</div>
+    <table class="sw-items">
+      <thead><tr><th scope="col" class="sw-n">No.</th><th scope="col" class="sw-d">Description</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="sw-totals">
+      <div class="sw-sums">${sumsHtml(p.sums)}${sumsHtml(p.after)}</div>
+      <div class="sw-total"><div class="sw-k">${p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</div><div class="sw-amt">${p.total}</div><div class="sw-words">${p.words}</div></div>
+    </div>
+    ${noteHtml(p, 'sw-note')}
+    <section class="sw-foot">
+      <div><div class="sw-k"><b>05</b> ${p.isInv ? 'Payment' : 'Payment received'}</div>${p.pay.map(([k, v]) => `<div class="sw-v"><span>${k}</span> ${v}</div>`).join('')}</div>
+      <div><div class="sw-k"><b>06</b> Terms</div><div class="sw-v">${p.terms || 'Thank you for your business.'}</div></div>
+      <div class="sw-sign"><div class="sw-hand">${p.owner || p.name}</div><div class="sw-v">${p.role || 'Authorised'}</div></div>
+    </section>
+    <footer class="sw-bottom"><span>${p.name}</span><span>${p.title} ${p.number}</span><span>1 / 1</span></footer>
+  </div>`;
+}
+
+// =====================================================================
+// 8. Ledger book (A4): a printed receipt-book page, numbered in red,
+//    filled in by hand on ruled lines, with a rubber stamp.
+// =====================================================================
+function ledger(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const ink = b.colors.burnt;
+  const blanks = Math.max(0, 10 - p.lines.length - p.sums.length - p.after.length);
+  const rows = p.lines.map((l) => `<tr><td class="lg-q lg-hand">${l.qty}</td><td class="lg-hand">${l.desc || '&nbsp;'}</td><td class="lg-hand">${l.rate}</td><td class="lg-hand">${l.amount}</td></tr>`).join('')
+    + '<tr class="lg-blank"><td></td><td></td><td></td><td></td></tr>'.repeat(blanks);
+  const sum = (k, v, cls = '') => `<tr class="lg-sum ${cls}"><td></td><td class="lg-print">${k}</td><td></td><td class="lg-hand">${v}</td></tr>`;
+  const form = p.isInv
+    ? [['Bill to', p.client || '&nbsp;'], ['For', p.forLine || '&nbsp;'], ['The sum of', p.words]]
+    : [['Received with thanks from', p.client || '&nbsp;'], ['The sum of', p.words], ['Being payment for', p.forLine || (p.lines[0] && p.lines[0].desc) || '&nbsp;']];
+  return `<div class="doc dz dz-ledger" style="${docStyle(b)};--ink2:${ink}">
+    <div class="lg-margin" aria-hidden="true"></div>
+    <header class="lg-head">
+      <div class="lg-biz">
+        ${b.logo ? logoHtml(b, 46, { maxWidth: 220 }) : `<div class="lg-name">${p.name}</div>`}
+        <div class="lg-small">${[p.owner && p.role ? p.owner + ', ' + p.role : p.owner, p.phone].filter(Boolean).join(' · ') || '&nbsp;'}</div>
+      </div>
+      <div class="lg-box"><div class="lg-kind">${p.isInv ? 'Invoice' : 'Cash receipt'}</div><div class="lg-no"><span>No.</span>${p.number}</div></div>
+    </header>
+    <div class="lg-date"><span class="lg-print">Date</span><span class="lg-line lg-hand">${p.date}</span>${p.isInv ? `<span class="lg-print">Due</span><span class="lg-line lg-hand">${p.due || 'On receipt'}</span>` : `<span class="lg-print">Paid by</span><span class="lg-line lg-hand">${esc(d.method || 'Payment')}</span>`}</div>
+    <div class="lg-form">${form.map(([k, v]) => `<div class="lg-field"><span class="lg-print">${k}</span><span class="lg-line lg-hand">${v}</span></div>`).join('')}</div>
+    <table class="lg-items">
+      <thead><tr><th scope="col" class="lg-q">Qty</th><th scope="col">Particulars</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead>
+      <tbody>${rows}${p.sums.map(([k, v]) => sum(k, v)).join('')}${sum(p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase()), p.total, 'lg-total')}${p.after.map(([k, v]) => sum(k, v)).join('')}</tbody>
+    </table>
+    ${p.note ? `<div class="lg-note lg-hand">${p.note.badge ? p.note.badge + ': ' : ''}${p.note.text}</div>` : ''}
+    <div class="lg-bottom">
+      <div class="lg-amtbox"><span class="lg-sym">${p.sym || ''}</span><span class="lg-hand">${p.total.replace(p.sym, '')}</span></div>
+      <div class="lg-stamp" aria-hidden="true"><div>${up(p.name)}</div><b>${p.st.stamp}</b><div>${up(p.date)}</div></div>
+      <div class="lg-signwrap"><div class="lg-sig lg-hand">${p.owner || p.name}</div><div class="lg-print lg-signline">Signature</div></div>
+    </div>
+    <div class="lg-pay">
+      <div>${p.isInv ? '<span class="lg-print">Pay by transfer to</span> ' : ''}${p.pay.map(([k, v]) => `${k}: <b>${v}</b>`).join(' · ')}</div>
+      ${p.terms ? `<div class="lg-terms">${p.terms}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// 9. Bento (A4): the document laid out as rounded tiles, the total on
+//    an ink tile and the status on a brand tile.
+// =====================================================================
+function bento(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const tint = mix(b.colors.brand, '#FFFFFF', 0.84);
+  const items = p.lines.map((l) => `<div class="bn-item"><span class="bn-n">${l.n}</span><span class="bn-desc">${l.desc || '&nbsp;'}<small>${l.qty !== '' ? `${l.qty} × ${l.rate}` : ''}</small></span><b>${l.amount}</b></div>`).join('');
+  return `<div class="doc dz dz-bento${p.lines.length + p.sums.length > 6 ? ' bn-compact' : ''}" style="${docStyle(b)};--tint:${tint}">
+    <div class="bn-grid">
+      <section class="bn-t bn-hero">
+        <div class="bn-logo">${logoHtml(b, 34, { maxWidth: 200 })}</div>
+        <h1>${p.title}</h1>
+        <div class="bn-sub">${p.forLine || p.name}</div>
+      </section>
+      <section class="bn-t bn-status">
+        <div class="bn-k">Status</div>
+        <div class="bn-stamp">${p.st.stamp}</div>
+        <div class="bn-no">No. ${p.number}</div>
+      </section>
+      <section class="bn-t"><div class="bn-k">${p.isInv ? 'Billed to' : 'Received from'}</div><div class="bn-big">${p.client || '&nbsp;'}</div></section>
+      <section class="bn-t"><div class="bn-k">Date</div><div class="bn-big">${p.date}</div>${p.isInv ? `<div class="bn-small">Due ${p.due || 'on receipt'}</div>` : `<div class="bn-small">${esc(d.method || 'Payment')}</div>`}</section>
+      <section class="bn-t bn-ink"><div class="bn-k">${p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</div><div class="bn-amt">${p.total}</div></section>
+      <section class="bn-t bn-items">
+        <div class="bn-head"><span>Items</span><span>${p.lines.length} ${p.lines.length === 1 ? 'line' : 'lines'}</span></div>
+        ${items}
+        ${p.sums.length || p.after.length ? `<div class="bn-sums">${sumsHtml(p.sums)}<div class="bn-strong"><span>${p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</span><span>${p.total}</span></div>${sumsHtml(p.after)}</div>` : ''}
+      </section>
+      <section class="bn-t bn-pay"><div class="bn-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${p.pay.map(([k, v]) => `<div class="bn-row"><span>${k}</span><b>${v}</b></div>`).join('')}</section>
+      <section class="bn-t bn-from"><div class="bn-k">From</div><div class="bn-mid">${p.name}</div><div class="bn-small">${[p.owner, p.role, p.phone].filter(Boolean).join(' · ')}</div></section>
+      <section class="bn-t bn-terms"><div class="bn-k">Notes</div>${p.note ? `<p>${p.note.badge ? `<b>${p.note.badge}:</b> ` : ''}${p.note.text}</p>` : ''}<p>${p.terms || 'Thank you for your business.'}</p></section>
+      <section class="bn-t bn-sign"><div class="bn-hand">${p.owner || p.name}</div><div class="bn-small">${p.role || 'Authorised'}</div></section>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// 10. Terminal (slip): the document printed by a command in a dark
+//     terminal window, over the brand colour.
+// =====================================================================
+function terminal(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const acc = onDark(b.colors.brand, '#0C0F0D');
+  const ok = p.isInv ? '#F5C451' : '#5BE38C';
+  const slug = (p.rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'shop').slice(0, 24);
+  const kv = (k, v) => `<div class="tm-kv"><span class="tm-key">${k.padEnd(9, ' ').replace(/ /g, '&nbsp;')}</span><span class="tm-dim">:</span> <span>${v}</span></div>`;
+  const rows = p.lines.map((l) => `<div class="tm-row"><span class="tm-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? ` <span class="tm-dim">× ${l.qty} @ ${l.rate}</span>` : ''}</span><span>${l.amount}</span></div>`).join('');
+  // A very dark brand would vanish behind the window: put the window on light paper instead.
+  const bg = contrast(b.colors.brand, '#0C0F0D') < 2.2 ? '#E4DFD4' : b.colors.brand;
+  return `<div class="doc dz dz-terminal" style="${docStyle(b)};--acc:${acc};--ok:${ok};--tm-bg:${bg}">
+    <div class="tm-win">
+      <div class="tm-bar"><span class="tm-dots"><i></i><i></i><i></i></span><span class="tm-title">${slug} — ${p.title.toLowerCase()} — 80×24</span><span></span></div>
+      <div class="tm-body">
+        <div><span class="tm-acc">${slug}</span><span class="tm-dim">:~$</span> print ${p.title.toLowerCase()} <span class="tm-dim">--no</span> ${p.number}</div>
+        <div class="tm-dim">→ fetching ${p.title.toLowerCase()} … done in 0.04s</div>
+        <div class="tm-banner">${b.logo ? `<div class="tm-logo">${logoHtml(b, 40, { chip: true, maxWidth: 200 })}</div>` : ''}<div class="tm-name">${up(p.name)}</div>${p.phone ? `<div class="tm-dim">tel ${p.phone}</div>` : ''}</div>
+        ${kv(p.isInv ? 'bill_to' : 'from', p.client || '—')}
+        ${p.forLine ? kv('for', p.forLine) : ''}
+        ${kv('date', p.date)}
+        ${p.isInv ? kv('due', p.due || 'on receipt') : kv('paid_by', esc(d.method || 'payment'))}
+        <div class="tm-rule"></div>
+        <div class="tm-row tm-dim"><span># item</span><span>amount</span></div>
+        ${rows}
+        <div class="tm-rule"></div>
+        ${p.sums.map(([k, v]) => `<div class="tm-row tm-dim"><span>${k.toLowerCase()}</span><span>${v}</span></div>`).join('')}
+        <div class="tm-row tm-total"><span>${p.st.band.toLowerCase().replace(/ /g, '_')}</span><span>${p.total}</span></div>
+        ${p.after.map(([k, v]) => `<div class="tm-row"><span>${k.toLowerCase()}</span><span>${v}</span></div>`).join('')}
+        <div class="tm-status"><span class="tm-ok">${p.isInv ? '●' : '✔'} ${p.isInv ? 'awaiting payment' : p.st.stamp === 'PAID' ? 'paid in full' : p.c.pct + '% paid'}</span></div>
+        <div class="tm-dim tm-gap">${p.isInv ? '# pay by bank transfer, quote the invoice no.' : '# payment details'}</div>
+        <div><span class="tm-acc">${p.isInv ? 'pay_to' : 'payment'}</span> = {</div>
+        ${p.pay.map(([k, v]) => `<div class="tm-in"><span class="tm-key">${k.toLowerCase().replace(/[^a-z]+/g, '_').replace(/_$/, '')}</span>: <span class="tm-str">"${v}"</span>,</div>`).join('')}
+        <div>}</div>
+        ${p.note ? `<div class="tm-dim tm-gap"># ${p.note.badge ? p.note.badge + ': ' : ''}${p.note.text}</div>` : ''}
+        ${p.terms ? `<div class="tm-dim${p.note ? '' : ' tm-gap'}"># ${p.terms}</div>` : ''}
+        <div class="tm-gap"><span class="tm-acc">${slug}</span><span class="tm-dim">:~$</span> echo "thank you${p.client ? ', ' + p.client.split(' ')[0].toLowerCase() : ''}"</div>
+        <div>thank you${p.client ? ', ' + p.client.split(' ')[0].toLowerCase() : ''}</div>
+        <div><span class="tm-acc">${slug}</span><span class="tm-dim">:~$</span> <span class="tm-cursor"></span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// 11. Kraft tag (slip): a shipping tag tied with string over kraft paper,
+//     stamped in the brand ink, with a tick-box list and a round stamp.
+// =====================================================================
+function kraft(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const ink = b.colors.burnt;
+  const items = p.lines.map((l) => `<li><span class="kf-box">✓</span><span class="kf-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? ` <small>× ${l.qty}</small>` : ''}</span><span class="kf-dots"></span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-kraft" style="${docStyle(b)};--ink2:${ink}">
+    <svg class="kf-string" aria-hidden="true" width="300" height="190" viewBox="0 0 300 190"><path d="M150 186 C120 120 40 110 10 0 M150 186 C175 120 250 100 296 0" fill="none" stroke="#E9DCC0" stroke-width="5" stroke-linecap="round"/><path d="M150 186 C120 120 40 110 10 0 M150 186 C175 120 250 100 296 0" fill="none" stroke="#B49A6E" stroke-width="1.4" stroke-dasharray="3 5"/></svg>
+    <div class="kf-tag">
+      <div class="kf-hole" aria-hidden="true"></div>
+      <div class="kf-top"><span>${p.isInv ? 'Invoice' : 'Receipt'}</span><span>No. ${p.number}</span></div>
+      <div class="kf-brand">${b.logo ? logoHtml(b, 54, { maxWidth: 260 }) : `<div class="kf-name">${p.name}</div>`}</div>
+      <div class="kf-made">${p.isInv ? 'Prepared with care by' : 'Packed with love by'} ${p.name}${p.phone ? ' · ' + p.phone : ''}</div>
+      <div class="kf-addr">
+        <div><span class="kf-k">${p.isInv ? 'To' : 'For'}</span><div class="kf-hand">${p.client || '&nbsp;'}</div></div>
+        <div><span class="kf-k">Date</span><div class="kf-hand">${p.date}</div></div>
+      </div>
+      ${p.forLine ? `<div class="kf-for"><span class="kf-k">Re</span> ${p.forLine}</div>` : ''}
+      <div class="kf-k kf-list-h">What's inside</div>
+      <ul class="kf-list">${items}</ul>
+      ${p.sums.length || p.after.length ? `<div class="kf-sums">${sumsHtml(p.sums)}${sumsHtml(p.after)}</div>` : ''}
+      <div class="kf-foot">
+        <div class="kf-total"><span class="kf-k">${p.st.band}</span><div>${p.total}</div></div>
+        <div class="kf-stamp" aria-hidden="true"><svg viewBox="0 0 140 140" width="140" height="140"><defs><path id="kfc-${hashColor(ink)}" d="M70 70 m-50 0 a50 50 0 1 1 100 0 a50 50 0 1 1 -100 0"/></defs><circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="70" cy="70" r="40" fill="none" stroke="currentColor" stroke-width="1.5"/><text font-size="11" font-weight="700" letter-spacing="2.5" fill="currentColor"><textPath href="#kfc-${hashColor(ink)}">${up(p.name).slice(0, 26)} ★ ${up(p.title)} ★</textPath></text><text x="70" y="76" text-anchor="middle" font-size="${p.st.stamp.length > 6 ? 13 : 17}" font-weight="900" fill="currentColor">${p.st.stamp}</text></svg></div>
+      </div>
+      <div class="kf-pay"><span class="kf-k">${p.isInv ? 'Pay to' : 'Paid'}</span> ${p.pay.map(([k, v]) => `${k}: <b>${v}</b>`).join(' · ')}</div>
+      ${p.note ? `<div class="kf-note">${p.note.badge ? `<b>${p.note.badge}:</b> ` : ''}${p.note.text}</div>` : ''}
+      ${p.terms ? `<div class="kf-terms">${p.terms}</div>` : ''}
+      <div class="kf-icons" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 34 34"><path d="M10 30 V8 M4 14 L10 6 L16 14 M24 30 V8 M18 14 L24 6 L30 14" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+        <svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 29 C6 21 3 15 5 10 C7 5 14 5 17 11 C20 5 27 5 29 10 C31 15 28 21 17 29 Z" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+        <svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 3 L20.5 13 L31 13 L22.5 19.5 L25.5 30 L17 23.5 L8.5 30 L11.5 19.5 L3 13 L13.5 13 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+        <span>Thank you</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// 12. Airmail (slip): a letter on airmail paper with striped edges,
+//     a stamp, a postmark and a typed note to the client.
+// =====================================================================
+function airmail(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b;
+  const red = '#C8323C', navy = '#1F3A8A';
+  const second = contrast(b.colors.brand, red) < 1.7 ? navy : red;
+  const first = p.client ? p.client.split(' ')[0] : 'there';
+  const items = p.lines.map((l) => `<div class="am-item"><span>${l.qty !== '' && l.q !== 1 ? l.qty + ' × ' : ''}${l.desc || '&nbsp;'}</span><span class="am-dots"></span><span>${l.amount}</span></div>`).join('');
+  const intro = p.isInv
+    ? `Here is my invoice${p.forLine ? ` for <b>${p.forLine}</b>` : ''}. The total is <b>${p.total}</b>, due <b>${p.due || 'on receipt'}</b>. It covers:`
+    : `Thank you for your payment of <b>${p.total}</b>${p.forLine ? ` for <b>${p.forLine}</b>` : ''}, received ${p.date}. It covers:`;
+  return `<div class="doc dz dz-airmail" style="${docStyle(b)};--s1:${b.colors.brand};--s2:${second}">
+    <div class="am-sheet"><div class="am-in">
+      <div class="am-head">
+        <div class="am-label"><b>Par avion</b><span>By airmail</span></div>
+        <div class="am-post">
+          <svg class="am-waves" aria-hidden="true" width="190" height="64" viewBox="0 0 190 64">${[10, 24, 38, 52].map((y) => `<path d="M0 ${y} q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#3B3B44" stroke-width="2" opacity=".55"/>`).join('')}</svg>
+          <div class="am-mark" aria-hidden="true"><svg viewBox="0 0 120 120" width="112" height="112"><defs><path id="amc-${hashColor(b.colors.brand)}" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="56" fill="none" stroke="#3B3B44" stroke-width="2.2"/><circle cx="60" cy="60" r="32" fill="none" stroke="#3B3B44" stroke-width="1.4"/><text font-size="10" font-weight="700" letter-spacing="2" fill="#3B3B44"><textPath href="#amc-${hashColor(b.colors.brand)}">${up(p.name).slice(0, 24)} · ${up(p.title)} ·</textPath></text><text x="60" y="57" text-anchor="middle" font-size="10" font-weight="700" fill="#3B3B44">${up(p.date.split(' ').slice(0, 2).join(' '))}</text><text x="60" y="71" text-anchor="middle" font-size="10" font-weight="700" fill="#3B3B44">${esc(String(d.date || '').slice(0, 4))}</text></svg></div>
+          <div class="am-stamp"><div class="am-stamp-in">${markHtml(b, 52)}<span>${p.isInv ? 'Invoice' : 'Thank you'}</span></div></div>
+        </div>
+      </div>
+      <div class="am-ref">${p.title} No. ${p.number} · ${p.date}</div>
+      <div class="am-letter">
+        <p>Dear ${first},</p>
+        <p>${intro}</p>
+        <div class="am-items">${items}</div>
+        <div class="am-sums">${p.sums.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('')}<div class="am-total"><span>${p.st.band.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</span><span>${p.total}</span></div>${p.after.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('')}</div>
+        ${p.isInv ? `<p>Please send payment to <b>${p.pay.map(([, v]) => v).join(', ') || 'the account we shared'}</b>, with the invoice number as your transfer note.</p>` : `<p>Paid by ${esc(d.method || 'payment')}${d.reference ? `, reference <b>${esc(d.reference)}</b>` : ''}.${c.balance ? ` A balance of <b>${fmt(c.balance, d.currency)}</b> remains.` : ''}</p>`}
+        ${p.note ? `<p class="am-ps">P.S. ${p.note.badge ? p.note.badge + ': ' : ''}${p.note.text}</p>` : ''}
+        <p>Warm regards,</p>
+        <div class="am-sig">${p.owner || p.name}</div>
+        <div class="am-signame">${p.owner ? p.name : ''}${p.role ? ` · ${p.role}` : ''}${p.phone ? ` · ${p.phone}` : ''}</div>
+      </div>
+      <div class="am-foot">
+        <div class="am-to"><span>To</span><div>${p.client || '&nbsp;'}</div></div>
+        <div class="am-status">${p.st.stamp}</div>
+      </div>
+      ${p.terms ? `<div class="am-terms">${p.terms}</div>` : ''}
+    </div></div>
+  </div>`;
+}
+
+export const DESIGNS = { block, midnight, till, ticket, 'ink-engraving': inkEngraving, riso, swiss, ledger, bento, terminal, kraft, airmail };

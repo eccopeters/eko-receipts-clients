@@ -37,6 +37,8 @@ import '@fontsource/inter/700.css';
 export const FONT_FACES = [
   '400 16px "JetBrains Mono"', '700 16px "JetBrains Mono"', '800 16px "JetBrains Mono"',
   '400 16px Inter', '600 16px Inter', '700 16px Inter', '400 16px "Courier Prime"', '700 16px "Courier Prime"',
+  // The printed parts of the ledger design (designs.js).
+  '600 16px Fraunces', '800 16px Fraunces', 'italic 800 16px Fraunces',
 ];
 
 const loads = new Map();
