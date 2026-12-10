@@ -33,7 +33,7 @@ const status = (msg) => {
 function blankDoc(type) {
   return {
     id: null, type, layout: 'slip', tilt: true, currency: 'NGN',
-    number: '', date: today(), due: 'On receipt',
+    number: '', date: today(), due: 'On receipt', dueDate: '',
     clientName: '', forLine: '', invoiceRef: '',
     items: [{ desc: '', qty: 1, rate: '' }],
     discount: '', taxRate: '',
@@ -59,7 +59,7 @@ function fromServer(d) {
 function toServer(d) {
   return {
     type: d.type, number: (d.number || '').trim(), date: d.date, layout: d.layout, tilt: !!d.tilt, currency: d.currency,
-    due: d.due, clientName: d.clientName, forLine: d.forLine, invoiceRef: d.invoiceRef,
+    due: d.due, dueDate: d.type === 'invoice' ? d.dueDate || '' : '', clientName: d.clientName, forLine: d.forLine, invoiceRef: d.invoiceRef,
     items: d.items.map((it) => ({ desc: it.desc, qty: num(it.qty), rate: num(it.rate) })),
     discount: num(d.discount), taxRate: num(d.taxRate), paidNow: num(d.paidNow), paidBefore: num(d.paidBefore),
     method: d.method, reference: d.reference, noteShow: !!d.noteShow, noteBadge: d.noteBadge, noteText: d.noteText, terms: d.terms,
@@ -111,7 +111,7 @@ function renderTotals(c) {
 
 // ---------- form ----------
 const form = $('#form');
-const FIELDS = ['number', 'date', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
+const FIELDS = ['number', 'date', 'dueDate', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
 const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix'];
 
 // ---------- brand ----------
@@ -404,6 +404,15 @@ form.addEventListener('input', (e) => {
   else if (t.name === 'noteShow') { doc.noteShow = t.checked; applyVisibility(); }
   else if (t.name && t.name.startsWith('b_')) { biz[t.name.slice(2)] = t.value; queueBizSave(); }
   else if (t.name && t.name.startsWith('br_')) { brandInput(t); return; }
+  else if (t.name === 'dueDate') {
+    // Keep the printed "Due" in step with the date, unless it was typed by hand.
+    const before = doc.dueDate ? niceDate(doc.dueDate) : '';
+    if (!doc.due || doc.due === 'On receipt' || doc.due === before) {
+      doc.due = t.value ? niceDate(t.value) : 'On receipt';
+      form.elements.due.value = doc.due;
+    }
+    doc.dueDate = t.value;
+  }
   else if (FIELDS.includes(t.name)) {
     doc[t.name] = t.value;
     if (t.name === 'currency') renderItems();
@@ -459,6 +468,7 @@ async function saveDoc() {
     status(`Saved ${doc.number}.`);
     refreshSaved();
     refreshPlan();
+    refreshClients();
     return true;
   } catch (e) {
     status(e.message);
@@ -540,11 +550,24 @@ async function downloadPng() {
 const shareDialog = $('#share-dialog');
 let share = null; // { shared, url } for the open document
 const kindOf = (d) => (d.type === 'invoice' ? 'Invoice' : 'Receipt');
+let reminder = null; // set when sharing from the dashboard: the unpaid invoice
 function shareText() {
   const c = calc(doc);
+  if (reminder && reminder.id === doc.id) {
+    const owed = fmt(reminder.outstanding, doc.currency);
+    const when = reminder.overdue ? `, which was due on ${niceDate(reminder.dueDate)}` : '';
+    return `${doc.clientName ? `Hi ${doc.clientName}, a` : 'A'} friendly reminder that ${owed} is still outstanding on invoice ${doc.number}${when}. You can see it here:`;
+  }
   const amt = fmt(doc.type === 'invoice' ? c.total : c.paidNow, doc.currency);
   const hi = doc.clientName ? `Hi ${doc.clientName}, here's` : "Here's";
   return `${hi} your ${kindOf(doc).toLowerCase()} ${doc.number} for ${amt}${biz.name ? ' from ' + biz.name : ''}:`;
+}
+// WhatsApp wants the number in international form without "+": 0803… becomes 234803….
+function waNumber(phone) {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (!phone.trim().startsWith('+') && digits.length === 11 && digits.startsWith('0')) return '234' + digits.slice(1);
+  return digits;
 }
 function renderShare(note = '') {
   const body = $('#share-body');
@@ -556,7 +579,12 @@ function renderShare(note = '') {
     return;
   }
   const text = shareText();
-  const subject = `${kindOf(doc)} ${doc.number}${biz.name ? ' from ' + biz.name : ''}`;
+  const subject = reminder && reminder.id === doc.id
+    ? `Reminder: invoice ${doc.number}${biz.name ? ' from ' + biz.name : ''}`
+    : `${kindOf(doc)} ${doc.number}${biz.name ? ' from ' + biz.name : ''}`;
+  const who = clientFor(doc.clientName);
+  const wa = who && waNumber(who.phone);
+  const first = who ? esc(who.name.split(/\s+/)[0]) : '';
   body.innerHTML = `${noteHtml}
     <p class="plan-status">Anyone with this link can see <b>${esc(doc.number)}</b> and download it. Changes you save show up on the link.</p>
     <div class="share-link">
@@ -564,15 +592,16 @@ function renderShare(note = '') {
       <button type="button" class="btn primary" data-action="share-copy">Copy</button>
     </div>
     <div class="share-buttons">
-      <a class="btn" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + share.url)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-      <a class="btn" href="mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text + '\n\n' + share.url)}">Email</a>
+      <a class="btn" href="https://wa.me/${wa || ''}?text=${encodeURIComponent(text + ' ' + share.url)}" target="_blank" rel="noopener noreferrer">${wa ? `WhatsApp ${first}` : 'WhatsApp'}</a>
+      <a class="btn" href="mailto:${who && who.email ? encodeURIComponent(who.email).replace('%40', '@') : ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text + '\n\n' + share.url)}">${who && who.email ? `Email ${first}` : 'Email'}</a>
       ${navigator.share ? '<button type="button" class="btn" data-action="share-native">More…</button>' : ''}
     </div>
     <button type="button" class="btn ghost danger" data-action="share-off">Turn off link</button>`;
 }
-async function openShare() {
-  // The link shows the saved document, so save first.
-  if (!(await saveDoc())) return;
+async function openShare({ save = true, remind = null } = {}) {
+  reminder = remind;
+  // The link shows the saved document, so save first (not needed when it was just opened from the server).
+  if (save && !(await saveDoc())) return;
   try {
     share = await api.createShare(doc.id);
   } catch (e) { status(e.message); return; }
@@ -599,6 +628,158 @@ async function shareOn(btn) {
 async function shareNative() {
   try { await navigator.share({ title: `${kindOf(doc)} ${doc.number}`, text: shareText(), url: share.url }); }
   catch { /* cancelled */ }
+}
+
+// ---------- clients ----------
+// Everyone this business bills. Saving a document adds its client automatically.
+const clientsDrawer = $('#clients-drawer');
+const clientForm = $('#client-form');
+let clients = [];
+const clientFor = (name) => { const n = (name || '').trim().toLowerCase(); return n ? clients.find((c) => c.name.toLowerCase() === n) : null; };
+const owesText = (owes) => Object.entries(owes || {}).filter(([, v]) => v > 0).map(([cur, v]) => fmt(v, cur)).join(' + ');
+
+async function refreshClients() {
+  try {
+    clients = await api.listClients();
+  } catch (e) {
+    if (!clientsDrawer.hidden) $('#clients-list').innerHTML = `<li class="empty">${esc(e.message)}</li>`;
+    return;
+  }
+  $('#client-options').innerHTML = clients.map((c) => `<option value="${esc(c.name)}"></option>`).join('');
+  if (!clientsDrawer.hidden) renderClients();
+}
+function renderClients() {
+  const q = $('#clients-search').value.trim().toLowerCase();
+  const shown = q ? clients.filter((c) => [c.name, c.email, c.phone].some((v) => (v || '').toLowerCase().includes(q))) : clients;
+  $('#clients-list').innerHTML = shown.length ? shown.map((c) => {
+    const contact = [c.email, c.phone].filter(Boolean).map(esc).join(' · ');
+    const owes = owesText(c.owes);
+    const docs = c.documents ? `${c.documents} document${c.documents === 1 ? '' : 's'} · last ${esc(niceDate(c.lastDate))}` : 'No documents yet';
+    return `<li data-id="${c.id}">
+      <div class="meta">
+        <strong>${esc(c.name)}</strong>
+        ${contact ? `<span>${contact}</span>` : ''}
+        <span>${docs}</span>
+        ${owes ? `<span class="owes">Owes ${esc(owes)}</span>` : ''}
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn small" data-action="client-invoice" data-id="${c.id}">Invoice</button>
+        <button type="button" class="btn small ghost" data-action="client-edit" data-id="${c.id}">Edit</button>
+        <button type="button" class="icon-btn del" data-action="client-delete" data-id="${c.id}" aria-label="Delete ${esc(c.name)}">✕</button>
+      </div>
+    </li>`;
+  }).join('') : `<li class="empty">${q ? 'No clients match.' : 'No clients yet. They\'re added when you save a document, or press Add client.'}</li>`;
+}
+function toggleClients() {
+  drawer.hidden = true;
+  clientsDrawer.hidden = !clientsDrawer.hidden;
+  if (!clientsDrawer.hidden) { renderClients(); refreshClients(); $('#clients-search').focus(); }
+}
+$('#clients-search').addEventListener('input', renderClients);
+function editClient(id) {
+  const c = id ? clients.find((x) => x.id === id) : null;
+  clientForm.elements.id.value = c ? c.id : '';
+  ['name', 'email', 'phone', 'notes'].forEach((f) => { clientForm.elements[f].value = c ? c[f] || '' : ''; });
+  $('#client-form-title').textContent = c ? `Edit ${c.name}` : 'New client';
+  $('#client-form-hint').hidden = !c;
+  $('#client-form-status').textContent = '';
+  clientForm.hidden = false;
+  clientForm.elements.name.focus();
+}
+function closeClientForm() { clientForm.hidden = true; }
+clientForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(['name', 'email', 'phone', 'notes'].map((f) => [f, clientForm.elements[f].value]));
+  const id = +clientForm.elements.id.value;
+  const btn = $('[type=submit]', clientForm);
+  btn.disabled = true;
+  try {
+    const saved = id ? await api.updateClient(id, body) : await api.createClient(body);
+    closeClientForm();
+    await refreshClients();
+    status(`Saved ${saved.name}.`);
+  } catch (err) {
+    $('#client-form-status').textContent = err.message;
+  } finally { btn.disabled = false; }
+});
+async function deleteClient(id, btn) {
+  const c = clients.find((x) => x.id === id); if (!c) return;
+  if (!confirm(`Remove ${c.name} from your clients? Their documents stay saved.`)) return;
+  btn.disabled = true;
+  try { await api.deleteClient(id); await refreshClients(); status(`Removed ${c.name}.`); }
+  catch (e) { btn.disabled = false; status(e.message); }
+}
+function invoiceFor(id) {
+  const c = clients.find((x) => x.id === id); if (!c) return;
+  clientsDrawer.hidden = true;
+  doc = blankDoc('invoice'); doc.clientName = c.name;
+  saveDraft(); fillForm(); fillNumber();
+  status(`New invoice for ${c.name}.`);
+  $('#items .desc').focus();
+}
+
+// ---------- dashboard ----------
+// What's owed, what's late and what came in this month, worked out by the server.
+const dashDialog = $('#dash-dialog');
+let dash = null;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+async function openDashboard() {
+  if (!dashDialog.open) dashDialog.showModal();
+  try {
+    dash = await api.dashboard();
+    renderDashboard();
+  } catch (e) {
+    $('#dash-body').innerHTML = `<p class="plan-note">${esc(e.message)}</p>`;
+  }
+}
+function renderDashboard() {
+  const monthName = MONTHS[+dash.month.slice(5) - 1];
+  const many = dash.totals.length > 1;
+  const tiles = dash.totals.length ? dash.totals.map((t) => `
+    ${many ? `<h3 class="dash-cur">${esc(t.currency)}</h3>` : ''}
+    <div class="dash-tiles">
+      <div class="tile"><span class="tile-label">Unpaid</span><b>${fmt(t.outstanding, t.currency)}</b><small>${t.unpaidCount} invoice${t.unpaidCount === 1 ? '' : 's'}</small></div>
+      <div class="tile ${t.overdueCount ? 'late' : ''}"><span class="tile-label">Overdue</span><b>${fmt(t.overdue, t.currency)}</b><small>${t.overdueCount} invoice${t.overdueCount === 1 ? '' : 's'}</small></div>
+      <div class="tile good"><span class="tile-label">Received in ${monthName}</span><b>${fmt(t.received, t.currency)}</b><small>${t.receivedCount} receipt${t.receivedCount === 1 ? '' : 's'} · invoiced ${fmt(t.invoiced, t.currency)}</small></div>
+    </div>`).join('') : '';
+  const rows = dash.unpaid.map((u) => {
+    const when = u.overdue
+      ? `<span class="due late">${u.daysLate} day${u.daysLate === 1 ? '' : 's'} late</span>`
+      : u.dueDate ? `<span class="due">Due ${esc(niceDate(u.dueDate))}</span>` : '<span class="due none">No due date</span>';
+    return `<li>
+      <div class="meta">
+        <strong>${esc(u.clientName) || 'No client'}</strong>
+        <span>${esc(u.number)} · ${fmt(u.total, u.currency)}${u.paid ? ` · paid ${fmt(u.paid, u.currency)}` : ''}</span>
+      </div>
+      <div class="owed"><b>${fmt(u.outstanding, u.currency)}</b>${when}</div>
+      <div class="row-actions">
+        <button type="button" class="btn small" data-action="dash-remind" data-id="${u.id}">Remind</button>
+        <button type="button" class="btn small ghost" data-action="dash-receipt" data-id="${u.id}">Record payment</button>
+        <button type="button" class="btn small ghost" data-action="dash-open" data-id="${u.id}">Open</button>
+      </div>
+    </li>`;
+  }).join('');
+  $('#dash-body').innerHTML = `${tiles}
+    <h3 class="dash-sub">Unpaid invoices</h3>
+    ${rows ? `<ul class="dash-list">${rows}</ul>` : '<p class="plan-status">Nothing is owed right now. 🎉</p>'}
+    <p class="plan-fine">An invoice counts as paid once receipts made from it (Record payment) add up to its total. Give invoices a due date to see which are late.</p>`;
+}
+async function loadDoc(id, btn) {
+  btn.disabled = true;
+  try {
+    doc = fromServer(await api.getDocument(id)); saveDraft(); fillForm();
+    return true;
+  } catch (e) { status(e.message); btn.disabled = false; return false; }
+}
+async function dashOpen(id, btn) {
+  if (await loadDoc(id, btn)) { dashDialog.close(); status(`Opened ${doc.number}.`); }
+}
+async function dashReceipt(id, btn) {
+  if (await loadDoc(id, btn)) { dashDialog.close(); receiptFromInvoice(); }
+}
+async function dashRemind(id, btn) {
+  const u = dash.unpaid.find((x) => x.id === id);
+  if (await loadDoc(id, btn)) { dashDialog.close(); openShare({ save: false, remind: u }); }
 }
 
 // ---------- saved drawer ----------
@@ -666,7 +847,17 @@ document.addEventListener('click', (e) => {
   const act = a.dataset.action;
   if (act === 'new-invoice') newDoc('invoice');
   else if (act === 'new-receipt') newDoc('receipt');
-  else if (act === 'toggle-saved') { drawer.hidden = !drawer.hidden; if (!drawer.hidden) { refreshSaved(); $('#saved-search').focus(); } }
+  else if (act === 'toggle-saved') { clientsDrawer.hidden = true; drawer.hidden = !drawer.hidden; if (!drawer.hidden) { refreshSaved(); $('#saved-search').focus(); } }
+  else if (act === 'toggle-clients') toggleClients();
+  else if (act === 'client-add') editClient(null);
+  else if (act === 'client-edit') editClient(+a.dataset.id);
+  else if (act === 'client-cancel') closeClientForm();
+  else if (act === 'client-delete') deleteClient(+a.dataset.id, a);
+  else if (act === 'client-invoice') invoiceFor(+a.dataset.id);
+  else if (act === 'open-dashboard') openDashboard();
+  else if (act === 'dash-open') dashOpen(+a.dataset.id, a);
+  else if (act === 'dash-receipt') dashReceipt(+a.dataset.id, a);
+  else if (act === 'dash-remind') dashRemind(+a.dataset.id, a);
   else if (act === 'add-item') {
     doc.items.push({ desc: '', qty: 1, rate: '' }); renderItems(); changed();
     const rows = $$('#items .item-row'); $('.desc', rows[rows.length - 1]).focus();
@@ -694,6 +885,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDoc(); }
   if (e.key === 'Escape' && !drawer.hidden) drawer.hidden = true;
+  if (e.key === 'Escape' && !clientsDrawer.hidden && !document.querySelector('dialog[open]')) clientsDrawer.hidden = true;
 });
 
 // ---------- start ----------
@@ -736,6 +928,7 @@ async function start() {
   fillNumber();
   refreshSaved();
   refreshPlan();
+  refreshClients();
   handleBillingReturn();
 }
 start();

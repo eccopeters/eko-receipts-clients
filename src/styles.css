@@ -257,3 +257,54 @@ label.btn { flex-direction: row; margin: 0; color: var(--ui-text); font-weight: 
 .share-link input { flex: 1; min-width: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; }
 .share-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .share-buttons .btn { flex: 1 1 110px; text-decoration: none; }
+
+/* ---------- clients drawer ---------- */
+.clients-tools { display: flex; gap: 8px; }
+.clients-tools input { flex: 1; min-width: 0; }
+.client-form { margin: 0; }
+.client-form h3 { margin: 0 0 10px; font-size: 15px; }
+.client-form textarea { resize: vertical; }
+.drawer-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+.drawer-list li { border: 1px solid var(--ui-line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.drawer-list .meta { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drawer-list .meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawer-list .meta span { color: var(--ui-sub); font-size: 12.5px; overflow-wrap: anywhere; }
+.drawer-list .meta .owes { color: #9B2C0C; font-weight: 600; }
+.row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- dashboard ---------- */
+.plan-dialog.dash-dialog { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+.dash-cur { margin: 14px 0 8px; font-size: 13px; letter-spacing: .06em; color: var(--ui-sub); }
+.dash-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--ui-line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; background: #FFFBF5; min-width: 0; }
+.tile-label { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ui-sub); }
+.tile b { font-family: Montserrat, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.tile small { color: var(--ui-sub); font-size: 12.5px; }
+.tile.late { background: #FFF1EC; border-color: #F3B9A3; }
+.tile.late b, .tile.late .tile-label { color: #9B2C0C; }
+.tile.good { background: #EEF8F0; border-color: #BFE3C8; }
+.tile.good .tile-label { color: #1F6B36; }
+.dash-sub { margin: 20px 0 8px; font-size: 15px; }
+.dash-list { list-style: none; margin: 0; padding: 0; }
+.dash-list li { border: 1px solid var(--ui-line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.dash-list .meta { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dash-list .meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-list .meta span { color: var(--ui-sub); font-size: 12.5px; }
+.dash-list .owed { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.dash-list .owed b { font-size: 15px; }
+.due { font-size: 12px; font-weight: 600; color: var(--ui-sub); }
+.due.late { color: #fff; background: #B3361A; padding: 1px 8px; border-radius: 999px; }
+@media (max-width: 560px) { .dash-list .owed { align-items: flex-start; } }
+@media (max-width: 560px) {
+  .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .tile { padding: 8px 9px; border-radius: 11px; }
+  .tile-label { font-size: 10px; letter-spacing: .03em; }
+  .tile b { font-size: 15px; }
+  .tile small { font-size: 11px; }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .topbar-actions { gap: 6px; }
+  .topbar .btn { min-height: 36px; padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+  .topbar .brand span { font-size: 13.5px; }
+}
