@@ -1,6 +1,14 @@
-// The two document designs: the orange receipt slip and the A4 page.
+// The two document designs: the orange receipt slip and the A4 page,
+// with an optional seasonal template drawn over them (themes.js).
 import { CURRENCIES, fmt, num, amountWords, niceDate, esc } from './calc.js';
 import { brandOf, docStyle, logoHtml, markHtml, initials } from './brand.js';
+import { themeOf, decorations } from './themes.js';
+
+// A template may bring its own colour (holly red, sale green); the logo, fonts and name stay.
+const lookOf = (d, biz) => {
+  const t = themeOf(d.template);
+  return { b: brandOf(t.color ? { ...biz, brandColor: t.color } : biz), x: decorations(t, d.layout === 'a4' ? 'a4' : 'slip') };
+};
 
 const STAR = (s, color) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 16 16"><path d="M8 0 L9.8 6.2 L16 8 L9.8 9.8 L8 16 L6.2 9.8 L0 8 L6.2 6.2 Z" fill="${color}"></path></svg>`;
 function teeth(w, step, depth, up, color) {
@@ -37,7 +45,7 @@ const noteHtml = (d) => d.noteShow && (d.noteBadge || d.noteText)
   ? `<div class="note">${d.noteBadge ? `<span class="pill">${esc(d.noteBadge)}</span>` : ''}<span class="txt">${esc(d.noteText)}</span></div>` : '';
 
 function slipHtml(d, c, biz) {
-  const b = brandOf(biz);
+  const { b, x } = lookOf(d, biz);
   const cur = d.currency, st = statusFor(d, c), isInv = d.type === 'invoice';
   const title = isInv ? 'Invoice' : 'Receipt';
   const rows = c.lines.map((l) => {
@@ -61,11 +69,13 @@ function slipHtml(d, c, biz) {
          <div>Ref: ${esc(d.reference) || '—'}</div>
          ${receiptSummary(c, cur)}
        </div>`;
-  return `<div class="doc slip" style="${docStyle(b)}">
+  return `<div class="doc slip ${x.cls}" style="${docStyle(b)}">
+    ${x.bg}
     <div class="paper-wrap">
       <div class="back-sheet" aria-hidden="true">${teeth(604, 20, 10, true, '#E9DCC0')}<div class="fill"></div>${teeth(604, 20, 10, false, '#E9DCC0')}</div>
       <div class="paper" style="transform: rotate(${d.tilt ? '-1.6deg' : '0deg'})">
         ${teeth(620, 20, 10, true, '#FFF8EC')}
+        ${x.cap}${x.corner}
         <div class="body">
           <div class="head">
             <div class="kicker">${esc((biz.name || 'Your business').toUpperCase())} · OFFICIAL</div>
@@ -87,6 +97,7 @@ function slipHtml(d, c, biz) {
           </table>
           ${sumsHtml(c, cur)}
           <div class="band"><span class="lbl">${st.band}</span><span class="amt">${fmt(st.bandAmt, cur)}</span></div>
+          ${x.greet}
           ${noteHtml(d)}
           <div class="pay">${pay}</div>
           <div class="foot">
@@ -99,11 +110,12 @@ function slipHtml(d, c, biz) {
     </div>
     <div class="sticker">${STAR(16, b.colors.star)}<span>${esc(st.sticker)}</span></div>
     <div class="round-badge" aria-hidden="true"><span class="initials">${esc(initials(b.name))}</span></div>
+    ${x.ribbon}
   </div>`;
 }
 
 function a4Html(d, c, biz) {
-  const b = brandOf(biz);
+  const { b, x } = lookOf(d, biz);
   const cur = d.currency, st = statusFor(d, c), isInv = d.type === 'invoice';
   const title = isInv ? 'Invoice' : 'Receipt';
   const rows = c.lines.map((l, i) => `<tr>
@@ -125,14 +137,14 @@ function a4Html(d, c, biz) {
         <div class="k">PAYMENT RECEIVED · ${esc((d.method || '').toUpperCase())}</div>
         <div>Ref: ${esc(d.reference) || '—'}</div>
         ${receiptSummary(c, cur)}</div></div>`;
-  return `<div class="doc a4" style="${docStyle(b)}">
-    <div class="bandhead">
+  return `<div class="doc a4 ${x.cls}" style="${docStyle(b)}">
+    <div class="bandhead">${x.band}
       <div class="from">${logoHtml(b, 48, { chip: true, maxWidth: 280 })}<div class="who">${esc(biz.owner)}${biz.title ? ' — ' + esc(biz.title) : ''}<br>${esc(biz.phone)}</div></div>
       <div class="titleblock"><h1>${title}<span class="dot">.</span></h1><div class="docno">No. ${esc(d.number)}</div></div>
     </div>
     ${teeth(794, 18, 10, false, b.colors.brand)}
     <div class="sticker">${STAR(14, b.colors.star)}<span>${esc(st.sticker)}</span></div>
-    <div class="content">
+    <div class="content">${x.corner}
       <div class="parties">
         <div class="box billed"><div class="k">${isInv ? 'BILLED TO' : 'RECEIVED FROM'}</div><div class="name hand">${esc(d.clientName) || '&nbsp;'}</div>${isInv && d.forLine ? `<div class="sub">${esc(d.forLine)}</div>` : ''}</div>
         <div class="box meta">${meta}</div>
@@ -155,8 +167,10 @@ function a4Html(d, c, biz) {
         </div>
       </div>
       <div class="foot"><div class="thanks">Thank you!</div><div class="terms">${esc(d.terms)}</div></div>
+      ${x.greet}
     </div>
     <div class="bottom-strip" aria-hidden="true"></div>
+    ${x.ribbon}
   </div>`;
 }
 

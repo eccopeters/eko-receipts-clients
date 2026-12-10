@@ -70,3 +70,18 @@
 .setup-list li.done a { color: var(--ui-sub); font-weight: 500; }
 .setup-list li.done a::before { content: '✓'; border: 0; background: #2E6B2A; color: #fff; font-size: 10px; display: grid; place-items: center; }
 .setup-close { position: absolute; top: 6px; right: 6px; height: 32px; width: 32px; }
+
+/* Seasonal templates row */
+.season h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.season-pill { font-size: 12.5px; font-weight: 500; color: #B3122E; background: #FBE9EC; border-radius: 999px; padding: 2px 9px; }
+.season-sub { margin: -6px 0 12px; color: var(--ui-sub); font-size: 14px; }
+.season-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.season-card { border: 1px solid var(--ui-line); border-radius: 14px; overflow: hidden; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.season-card:hover { border-color: var(--orange); box-shadow: 0 6px 18px rgba(60, 30, 10, .08); }
+.season-card .thumb { display: block; }
+.season-card .card-meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+.season-card .card-meta > span { color: var(--ui-sub); font-size: 13px; }
+.season-links { display: flex; gap: 8px; margin-top: 8px; }
+.season-links a { flex: 1; text-align: center; font-size: 13.5px; font-weight: 600; text-decoration: none; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 9px; padding: 6px 0; }
+.season-links a:hover, .season-links a:focus-visible { border-color: var(--orange); color: var(--orange); }
+@media (max-width: 560px) { .season-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }

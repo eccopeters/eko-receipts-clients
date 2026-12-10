@@ -9,6 +9,7 @@ import { renderSlip, renderA4 } from './templates.js';
 import { paletteFromImage } from './logocolors.js';
 import { prepareLogo, loadPixels, findBackground, cutoutFrom } from './bgremove.js';
 import { INTERVALS } from './dashboard.js';
+import { THEMES, SEASONS, themeOf, inSeason } from './themes.js';
 import { DEFAULT_COLOR, QUICK_COLORS, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
 
 // ---------- helpers ----------
@@ -35,7 +36,7 @@ const status = (msg) => {
 
 function blankDoc(type) {
   return {
-    id: null, type, layout: 'slip', tilt: true, currency: 'NGN',
+    id: null, type, layout: 'slip', template: '', tilt: true, currency: 'NGN',
     number: '', date: today(), due: 'On receipt', dueDate: '',
     clientName: '', forLine: '', invoiceRef: '',
     items: [{ desc: '', qty: 1, rate: '' }],
@@ -61,7 +62,7 @@ function fromServer(d) {
 // Editor → server: numbers as numbers, empty rows dropped by the server.
 function toServer(d) {
   return {
-    type: d.type, number: (d.number || '').trim(), date: d.date, layout: d.layout, tilt: !!d.tilt, currency: d.currency,
+    type: d.type, number: (d.number || '').trim(), date: d.date, layout: d.layout, template: d.template || '', tilt: !!d.tilt, currency: d.currency,
     due: d.due, dueDate: d.type === 'invoice' ? d.dueDate || '' : '', clientName: d.clientName, forLine: d.forLine, invoiceRef: d.invoiceRef,
     items: d.items.map((it) => ({ desc: it.desc, qty: num(it.qty), rate: num(it.rate) })),
     discount: num(d.discount), taxRate: num(d.taxRate), paidNow: num(d.paidNow), paidBefore: num(d.paidBefore),
@@ -74,9 +75,11 @@ if (!Array.isArray(doc.items) || !doc.items.length) doc.items = [{ desc: '', qty
 
 async function fillNumber() {
   if (doc.number) return;
+  // The studio may move on to another document (or type) before the answer comes back.
+  const asked = doc, type = doc.type;
   try {
-    const { number } = await api.nextNumber(doc.type, doc.date);
-    if (!doc.number) { doc.number = number; form.elements.number.value = number; changed(); }
+    const { number } = await api.nextNumber(type, doc.date);
+    if (doc === asked && doc.type === type && !doc.number) { doc.number = number; form.elements.number.value = number; changed(); }
   } catch (e) { status(e.message); }
 }
 
@@ -429,6 +432,7 @@ async function handleBillingReturn() {
 function fillForm() {
   $$('input[name="type"]').forEach((r) => { r.checked = r.value === doc.type; });
   $$('input[name="layout"]').forEach((r) => { r.checked = r.value === doc.layout; });
+  renderTemplatePicks();
   FIELDS.forEach((f) => { const el = form.elements[f]; if (el) el.value = doc[f] ?? ''; });
   form.elements.tilt.checked = !!doc.tilt;
   form.elements.noteShow.checked = !!doc.noteShow;
@@ -437,6 +441,19 @@ function fillForm() {
   applyVisibility();
   renderPreview();
 }
+// Templates on offer: the plain look, and seasonal ones while their season is on
+// (or when this document already uses one).
+function renderTemplatePicks() {
+  const cur = themeOf(doc.template).id;
+  const list = THEMES.filter((t) => !t.season || inSeason(t.season) || t.id === cur);
+  const brand = normalizeColor(biz.brandColor) || DEFAULT_COLOR;
+  $('#tpl-picks').innerHTML = list.map((t) => `<label class="tpl-pick" title="${esc(t.blurb)}">
+      <input type="radio" name="template" value="${t.id}"${t.id === cur ? ' checked' : ''}>
+      <span class="tp-sw${t.season ? ' xmas' : ''}" style="background-color:${esc(t.color || brand)}" aria-hidden="true"></span>
+      <span>${esc(t.name)}${t.season ? `<small>${esc(SEASONS[t.season].name)}</small>` : ''}</span>
+    </label>`).join('');
+}
+
 function fillBiz() { BIZ_FIELDS.forEach((f) => { form.elements['b_' + f].value = biz[f] ?? ''; }); fillBrand(); }
 function applyVisibility() {
   $$('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== doc.type; });
@@ -498,6 +515,7 @@ form.addEventListener('input', (e) => {
   }
   if (t.name === 'type') return switchType(t.value);
   if (t.name === 'layout') { doc.layout = t.value; applyVisibility(); return changed(); }
+  if (t.name === 'template') { doc.template = t.value; return changed(); }
   if (t.name === 'tilt') doc.tilt = t.checked;
   else if (t.name === 'noteShow') { doc.noteShow = t.checked; applyVisibility(); }
   else if (t.name && t.name.startsWith('b_')) { biz[t.name.slice(2)] = t.value; queueBizSave(); }
@@ -587,7 +605,7 @@ async function receiptFromInvoice() {
   if (!inv.number) { status('Give the invoice a number first.'); return; }
   const r = blankDoc('receipt');
   Object.assign(r, {
-    layout: inv.layout, tilt: inv.tilt, currency: inv.currency,
+    layout: inv.layout, template: inv.template || '', tilt: inv.tilt, currency: inv.currency,
     clientName: inv.clientName, invoiceRef: inv.number,
     items: inv.items.map((it) => ({ ...it })), discount: inv.discount, taxRate: inv.taxRate,
     noteShow: inv.noteShow, noteBadge: inv.noteBadge, noteText: inv.noteText,
@@ -1133,7 +1151,10 @@ async function openFromUrl() {
   if (kind === 'invoice' || kind === 'receipt') {
     newDoc(kind);
     const layout = q.get('layout');
-    if (layout === 'slip' || layout === 'a4') { doc.layout = layout; saveDraft(); fillForm(); }
+    const tpl = q.get('template') || '';
+    if (layout === 'slip' || layout === 'a4') doc.layout = layout;
+    if (tpl && themeOf(tpl).id === tpl) doc.template = tpl;
+    saveDraft(); fillForm();
     return;
   }
   try {

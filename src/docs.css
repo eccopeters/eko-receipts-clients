@@ -232,3 +232,36 @@
   font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .04em;
   color: rgba(40, 24, 16, .62); background: rgba(255, 250, 243, .88);
 }
+
+/* ---------- TEMPLATES: Christmas (themes.js) ---------- */
+.tpl-xmas .xmas-flakes { position: absolute; inset: 0; pointer-events: none; }
+.tpl-xmas .xmas-flakes .flake { position: absolute; transform: translate(-50%, -50%); line-height: 0; }
+.slip.tpl-xmas, .a4.tpl-xmas .bandhead { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='.38' stroke-width='1.4' stroke-linecap='round' fill='none'%3E%3Cpath d='M14 7v14M7.9 10.5l12.2 7M7.9 17.5l12.2-7'/%3E%3Cpath d='M42 37v10M37.7 39.5l8.6 5M37.7 44.5l8.6-5'/%3E%3C/g%3E%3Ccircle cx='42' cy='13' r='1.8' fill='%23FFFFFF' fill-opacity='.38'/%3E%3Ccircle cx='14' cy='42' r='1.5' fill='%23FFFFFF' fill-opacity='.38'/%3E%3C/svg%3E"); background-size: 56px 56px; }
+.slip.tpl-xmas-sale, .a4.tpl-xmas-sale .bandhead { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg stroke='%23E8C35A' stroke-opacity='.45' stroke-width='1.4' stroke-linecap='round' fill='none'%3E%3Cpath d='M14 7v14M7.9 10.5l12.2 7M7.9 17.5l12.2-7'/%3E%3Cpath d='M42 37v10M37.7 39.5l8.6 5M37.7 44.5l8.6-5'/%3E%3C/g%3E%3Ccircle cx='42' cy='13' r='1.8' fill='%23E8C35A' fill-opacity='.45'/%3E%3Ccircle cx='14' cy='42' r='1.5' fill='%23E8C35A' fill-opacity='.45'/%3E%3C/svg%3E"); }
+.a4.tpl-xmas .bandhead { position: relative; }
+.a4.tpl-xmas .bandhead > :not(.xmas-flakes) { position: relative; }
+.slip .snowcap { position: absolute; left: -8px; top: -14px; width: calc(100% + 16px); height: 36px; filter: drop-shadow(0 2px 1.5px rgba(40, 20, 0, .16)); z-index: 2; }
+.tpl-xmas .xmas-holly { position: absolute; z-index: 3; line-height: 0; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .18)); }
+.slip .xmas-holly { top: -34px; left: 6px; transform: rotate(-14deg); }
+.a4 .content { position: relative; }
+.a4 .xmas-holly { top: -66px; left: 22px; transform: rotate(-10deg); }
+.xmas-greet {
+  display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center;
+  color: var(--orange-deep); font-family: var(--font-thanks); font-weight: var(--thanks-weight); font-style: var(--thanks-style);
+  font-size: 23px; line-height: 1.15; padding: 12px 10px; border-top: 2px dashed var(--dash); border-bottom: 2px dashed var(--dash);
+}
+.xmas-greet svg { flex: none; }
+.a4 .xmas-greet { font-size: 21px; margin-top: 2px; }
+.a4.tpl-xmas-holly .bottom-strip { background-image: repeating-linear-gradient(-45deg, #B3122E 0 14px, #FFF8EC 14px 28px); }
+.slip.tpl-xmas-holly::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
+  background-image: repeating-linear-gradient(-45deg, #B3122E 0 14px, #FFF8EC 14px 28px);
+}
+.xmas-ribbon {
+  position: absolute; z-index: 4; background: #D4A017; color: #0F3D27; text-align: center;
+  font-family: var(--font-head); font-weight: 900; letter-spacing: .16em; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .45);
+}
+.slip .xmas-ribbon { top: 40px; left: -64px; width: 250px; padding: 9px 0; font-size: 16px; transform: rotate(-45deg); }
+.slip.tpl-xmas-sale .xmas-holly { left: auto; right: 180px; transform: rotate(10deg); }
+.a4 .xmas-ribbon { top: 180px; left: 48px; padding: 10px 22px; font-size: 14px; border-radius: 8px; transform: rotate(-5deg); }
+.a4.tpl-xmas-sale .xmas-holly { left: 236px; }
