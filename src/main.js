@@ -1,6 +1,7 @@
 import './fonts.js';
 import './docs.css';
 import './styles.css';
+import { setAccount } from './shell.js';
 import { toPng, getFontEmbedCSS } from 'html-to-image';
 import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
@@ -30,10 +31,31 @@ const DEFAULT_BIZ = {
 let biz = { ...DEFAULT_BIZ };
 let savedList = [];
 
-const status = (msg) => {
+const status = (msg, ms = 5000) => {
   const s = $('#status'); s.textContent = msg;
-  clearTimeout(status.t); status.t = setTimeout(() => { s.textContent = ''; }, 5000);
+  clearTimeout(status.t); status.t = setTimeout(() => { s.textContent = ''; }, ms);
 };
+
+// ---------- side panel tabs (the icon rail) ----------
+const TABS = ['details', 'design', 'stickers', 'brand', 'business'];
+const KEY_TAB = 'eko-studio-tab';
+function setTab(tab, { focus = false } = {}) {
+  if (!TABS.includes(tab)) tab = 'details';
+  document.body.dataset.tab = tab;
+  document.querySelectorAll('.rail-btn[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+  try { localStorage.setItem(KEY_TAB, tab); } catch { /* private mode */ }
+  const ed = document.querySelector('.editor'); if (ed) ed.scrollTop = 0;
+  if (focus) {
+    const h = document.querySelector(`[data-panel="${tab}"] .panel-head h2`);
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    // On phones the panel sits above the preview: bring it into view.
+    if (matchMedia('(max-width: 900px)').matches) document.querySelector('.editor').scrollIntoView({ block: 'start' });
+  }
+}
+setTab((() => { try { return localStorage.getItem(KEY_TAB); } catch { return ''; } })() || 'details');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.rail-btn[data-tab]'); if (b) setTab(b.dataset.tab, { focus: true });
+});
 
 function blankDoc(type) {
   return {
@@ -104,6 +126,8 @@ function renderPreview() {
   if (stickerEd) stickerEd.decorate();
   fitPreview();
   renderTotals(c);
+  const kind = doc.type === 'receipt' ? 'Receipt' : 'Invoice';
+  $('#tb-title').innerHTML = `${kind}${doc.number ? ` <b>${esc(doc.number)}</b>` : ''}${doc.clientName ? ` · ${esc(doc.clientName)}` : ''}${doc.id ? '' : ' · not saved yet'}`;
 }
 function fitPreview() {
   const inner = docEl.firstElementChild; if (!inner) return;
@@ -609,9 +633,17 @@ async function saveDoc() {
     } else {
       saved = await api.createDocument(body);
     }
+    // A server older than the design and sticker features drops them without a word.
+    // Keep the editor as the person left it and say so, rather than quietly reverting.
+    const lost = [];
+    if (body.template && !('template' in saved)) lost.push('template');
+    if (body.stickers.length && !('stickers' in saved)) lost.push('stickers');
     doc = fromServer(saved);
+    if (lost.includes('template')) { doc.template = body.template; doc.layout = body.layout; }
+    if (lost.includes('stickers')) doc.stickers = body.stickers.map((x) => ({ ...x }));
     saveDraft(); fillForm();
-    status(`Saved ${doc.number}.`);
+    if (lost.length) status(`Saved ${doc.number}, but the server didn't keep the ${lost.join(' or ')}: it is running an old version and needs updating.`, 15000);
+    else status(`Saved ${doc.number}.`);
     refreshSaved();
     refreshPlan();
     refreshClients();
@@ -1071,6 +1103,7 @@ async function refreshSaved() {
 }
 function renderSaved() {
   $('#saved-count').textContent = savedList.length;
+  $('#saved-count').toggleAttribute('data-zero', !savedList.length);
   $('#saved-list').innerHTML = savedList.length ? savedList.map((d) => {
     const amt = d.type === 'invoice' ? d.total : d.paidNow;
     return `<li data-id="${d.id}">
@@ -1175,9 +1208,11 @@ document.addEventListener('keydown', (e) => {
 // &do=remind goes straight on to recording a payment or sending a reminder.
 async function openFromUrl() {
   const q = new URLSearchParams(location.search);
-  const id = +q.get('doc'), kind = q.get('new'), act = q.get('do'), panel = q.get('open');
-  if (!id && !kind && !panel) return;
+  const id = +q.get('doc'), kind = q.get('new'), act = q.get('do'), panel = q.get('open'), tab = q.get('tab');
+  if (!id && !kind && !panel && !tab) return;
   history.replaceState(null, '', location.pathname);
+  if (TABS.includes(tab)) setTab(tab);
+  if (panel === 'saved') { drawer.hidden = false; refreshSaved(); return; }
   if (panel === 'plan') { await refreshPlan(); openPlan(); return; }
   if (panel === 'team') { openTeam(); return; }
   if (panel === 'clients') { toggleClients(); return; }
@@ -1226,8 +1261,7 @@ async function start() {
   // Nothing loads until we know who is signed in; a 401 sends the browser to /login.
   let user, business;
   try { ({ user, business } = await api.me()); } catch (e) { if (e.status !== 401) { document.documentElement.classList.remove('auth-pending'); status(e.message); } return; }
-  $('#who').textContent = business ? business.name : (user.name || user.email);
-  $('#who').title = `Signed in as ${user.email}`;
+  setAccount(business ? business.name : (user.name || user.email), user.email);
   if (user.emailVerified === false) {
     $('#verify-email').textContent = user.email;
     $('#verify-banner').hidden = false;

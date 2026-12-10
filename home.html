@@ -10,15 +10,31 @@
 </head>
 <body class="home">
   <header class="topbar">
-    <a class="brand" href="/home">
-      <img src="/assets/eko-mark-orange.svg" alt="" width="28" height="28">
-      <span><strong>Eko Studios</strong> Invoice &amp; Receipt Studio</span>
+    <a class="brand" href="/home" aria-label="Eko Studios: home">
+      <img src="/assets/eko-mark-orange.svg" alt="" width="30" height="30">
+      <span class="brand-name">Eko Studios</span>
     </a>
     <div class="topbar-actions">
-      <a class="btn ghost" href="/app?open=clients">Clients</a>
-      <a class="btn ghost plan-pill" id="plan-pill" href="/app?open=plan" hidden></a>
-      <a class="who" id="who" href="/app?open=team"></a>
-      <button type="button" class="btn ghost" data-action="sign-out">Sign out</button>
+      <a class="plan-pill" id="plan-pill" href="/app?open=plan" hidden></a>
+      <details class="menu create-menu">
+        <summary class="btn primary tb"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span class="tb-label">Create</span></summary>
+        <div class="menu-pop right">
+          <a href="/app?new=invoice"><svg class="ic" aria-hidden="true"><use href="#i-invoice"/></svg><span><b>Invoice</b><small>Ask a client to pay</small></span></a>
+          <a href="/app?new=receipt"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg><span><b>Receipt</b><small>Show that you were paid</small></span></a>
+        </div>
+      </details>
+      <details class="menu acct-menu">
+        <summary class="avatar" id="acct-btn" aria-label="Account"><span data-avatar></span></summary>
+        <div class="menu-pop right">
+          <div class="acct-head"><span class="avatar big" data-avatar></span><span><strong id="who"></strong><small id="who-email"></small></span></div>
+          <hr>
+          <a href="/app?open=team"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> Team &amp; businesses</a>
+          <a href="/app?open=plan"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg> Plan &amp; billing</a>
+          <a href="/app?tab=brand"><svg class="ic" aria-hidden="true"><use href="#i-brand"/></svg> Brand</a>
+          <hr>
+          <button type="button" data-action="sign-out"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg> Sign out</button>
+        </div>
+      </details>
     </div>
   </header>
 
@@ -27,6 +43,18 @@
     <button type="button" data-action="resend-verification">Send it again</button>
   </div>
 
+  <div class="shell">
+  <nav class="rail" aria-label="Main">
+    <a class="rail-btn" href="/home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+    <a class="rail-btn" href="/app?new=invoice"><svg class="ic" aria-hidden="true"><use href="#i-invoice"/></svg><span>Invoice</span></a>
+    <a class="rail-btn" href="/app?new=receipt"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg><span>Receipt</span></a>
+    <a class="rail-btn" href="#designs-title" data-jump><svg class="ic" aria-hidden="true"><use href="#i-layout"/></svg><span>Templates</span></a>
+    <a class="rail-btn" href="#docs-title" data-jump><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>Documents</span></a>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <a class="rail-btn" href="/app?open=clients"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Clients</span></a>
+    <a class="rail-btn" href="/app?tab=brand"><svg class="ic" aria-hidden="true"><use href="#i-brand"/></svg><span>Brand</span></a>
+    <a class="rail-btn" href="/app?tab=business"><svg class="ic" aria-hidden="true"><use href="#i-business"/></svg><span>Business</span></a>
+  </nav>
   <main class="home-main">
     <section class="home-hero" aria-labelledby="hello">
       <h1 id="hello">Welcome back</h1>
@@ -93,8 +121,10 @@
       <p class="plan-status" id="docs-empty" hidden></p>
       <div class="more-wrap"><button type="button" class="btn" id="load-more" hidden>Show more</button></div>
     </section>
-    <p class="status" id="status" role="status"></p>
+    
   </main>
+  </div>
+  <p class="status toast" id="status" role="status" aria-live="polite"></p>
   <script type="module" src="/src/home.js"></script>
 </body>
 </html>

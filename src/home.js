@@ -4,6 +4,7 @@ import './fonts.js';
 import './docs.css';
 import './styles.css';
 import './home.css';
+import { setAccount } from './shell.js';
 import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
 import { calc, fmt, esc, niceDate } from './calc.js';
@@ -268,8 +269,7 @@ async function start() {
   }
   const first = (user.name || '').trim().split(/\s+/)[0];
   $('#hello').textContent = first ? `Welcome back, ${first}` : 'Welcome back';
-  $('#who').textContent = business ? business.name : (user.name || user.email);
-  $('#who').title = `Signed in as ${user.email}. Open your team.`;
+  setAccount(business ? business.name : (user.name || user.email), user.email);
   if (user.emailVerified === false) {
     $('#verify-email').textContent = user.email;
     $('#verify-banner').hidden = false;
