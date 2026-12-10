@@ -209,3 +209,17 @@ body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-
 .auth-card .cta + .cta { margin-top: 12px; }
 .fine { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
 .auth-card h1[tabindex="-1"]:focus { outline: none; }
+
+/* ---------- pricing ---------- */
+.prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: 860px; }
+.price-card { display: flex; flex-direction: column; padding: 30px 28px; background: #fff; border: 2px solid var(--ink); border-radius: 20px; box-shadow: 6px 6px 0 var(--ink); }
+.price-card.pro { background: var(--ink); color: var(--cream); box-shadow: 6px 6px 0 var(--orange); }
+.price-card h3 { margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 20px; }
+.price-card .amount { margin: 6px 0 16px; font-family: Montserrat, sans-serif; font-weight: 900; font-size: 52px; line-height: 1; letter-spacing: -.04em; }
+.price-card .amount small { font-family: Inter, sans-serif; font-weight: 500; font-size: 16px; letter-spacing: 0; opacity: .75; }
+.price-card ul { margin: 0 0 26px; padding: 0; list-style: none; display: grid; gap: 10px; flex: 1; }
+.price-card li { position: relative; padding-left: 26px; line-height: 1.45; }
+.price-card li::before { content: "✦"; position: absolute; left: 0; color: var(--orange); }
+.price-card .cta { align-self: flex-start; }
+.price-card.pro .cta.primary { background: var(--orange); color: var(--ink); box-shadow: 0 6px 0 var(--cream); }
+@media (max-width: 700px) { .prices { grid-template-columns: minmax(0, 1fr); } }

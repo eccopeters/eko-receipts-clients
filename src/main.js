@@ -226,6 +226,110 @@ async function removeLogo() {
   } catch (e) { $('#brand-hint').textContent = 'Not removed: ' + e.message; }
 }
 
+// ---------- plan (Free / Pro) ----------
+let plan = null;
+const planDialog = $('#plan-dialog');
+// Months and renewals are counted in Lagos time on the server.
+const longDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' });
+const money = (p) => new Intl.NumberFormat('en', { style: 'currency', currency: p.currency, minimumFractionDigits: Number.isInteger(p.amount) ? 0 : 2 }).format(p.amount);
+
+async function refreshPlan() {
+  try { plan = await api.billing(); renderPlan(); } catch { /* keep what we have */ }
+}
+
+function renderPlan() {
+  const pill = $('#plan-pill');
+  if (!plan) { pill.hidden = true; return; }
+  const pro = plan.plan === 'pro';
+  const used = Math.min(plan.used, plan.limit || 0);
+  pill.hidden = false;
+  pill.classList.toggle('pro', pro);
+  pill.classList.toggle('full', !pro && plan.used >= plan.limit);
+  pill.textContent = pro ? 'Pro' : `${used} of ${plan.limit} this month`;
+  pill.setAttribute('aria-label', pro ? 'Your plan: Pro' : `Free plan: ${used} of ${plan.limit} documents used this month`);
+  $('#plan-body').innerHTML = planBodyHtml(plan);
+}
+
+function planBodyHtml(p) {
+  if (p.plan === 'pro') {
+    if (p.complimentary) return '<p class="plan-status">You have <b>Pro</b> on the house: unlimited invoices and receipts.</p>';
+    if (p.cancelAtPeriodEnd) {
+      return `<p class="plan-status">You're on <b>Pro</b> until <b>${longDate(p.paidUntil)}</b>. It won't renew, so after that you'll be back on Free.</p>
+        ${p.canManage && p.available ? `<button type="button" class="btn primary" data-action="upgrade">Subscribe again, ${esc(money(p.price))} a month</button>
+        <p class="plan-fine">You're charged now, and the new month starts when your current one ends.</p>` : ''}`;
+    }
+    return `<p class="plan-status">You're on <b>Pro</b>: unlimited invoices and receipts. It renews on <b>${longDate(p.paidUntil)}</b> for ${esc(money(p.price))}.</p>
+      ${p.canManage ? `<button type="button" class="btn ghost danger" data-action="cancel-plan">Cancel subscription</button>
+      <p class="plan-fine">If you cancel, you keep Pro until ${longDate(p.paidUntil)}.</p>` : ''}`;
+  }
+  const used = Math.min(p.used, p.limit);
+  const full = p.used >= p.limit;
+  let action;
+  if (!p.available) action = '<p class="plan-fine">Upgrading isn\'t open yet. It\'s coming soon.</p>';
+  else if (!p.canManage) action = '<p class="plan-fine">Only the business owner can upgrade. Ask them to.</p>';
+  else action = `<button type="button" class="btn primary" data-action="upgrade">Upgrade to Pro</button>
+    <p class="plan-fine">You pay on Flutterwave's secure page. Renews monthly; cancel anytime.</p>`;
+  return `${p.lapsed ? '<p class="plan-status">Your Pro plan has ended, so you\'re back on Free.</p>' : ''}
+    <div class="plan-meter${full ? ' full' : ''}" role="progressbar" aria-label="Free documents used this month" aria-valuemin="0" aria-valuemax="${p.limit}" aria-valuenow="${used}"><span style="width:${Math.round((used / p.limit) * 100)}%"></span></div>
+    <p class="plan-usage"><b>${used} of ${p.limit}</b> free documents used this month. ${full ? 'You can make new ones again on' : 'The count starts again on'} ${longDate(p.resetsAt)}. Editing and downloading are always free.</p>
+    <div class="plan-offer">
+      <h3><span>Pro</span><span class="price">${esc(money(p.price))}<small> / month</small></span></h3>
+      <ul><li>Unlimited new invoices and receipts</li><li>Cancel anytime, and keep Pro to the end of the month</li></ul>
+      ${action}
+    </div>`;
+}
+
+function openPlan(note = '', good = false) {
+  const n = $('#plan-note');
+  n.textContent = note; n.hidden = !note; n.classList.toggle('good', good);
+  renderPlan();
+  if (!planDialog.open) planDialog.showModal();
+}
+planDialog.addEventListener('close', () => { $('#plan-note').hidden = true; });
+
+async function upgrade(btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Opening Flutterwave…';
+  try {
+    saveDraft(); // the open document is still here after paying
+    const { link } = await api.checkout();
+    location.href = link;
+  } catch (e) {
+    btn.disabled = false; btn.textContent = label;
+    openPlan(e.message);
+  }
+}
+
+async function cancelPlan(btn) {
+  if (!confirm(`Cancel Pro? You keep it until ${longDate(plan.paidUntil)}, then you're back on Free.`)) return;
+  btn.disabled = true;
+  try {
+    plan = await api.cancelPlan();
+    openPlan(`Cancelled. You won't be charged again, and you keep Pro until ${longDate(plan.paidUntil)}.`, true);
+  } catch (e) {
+    btn.disabled = false;
+    openPlan(e.message);
+  }
+}
+
+// Flutterwave sends people back to /app?billing=return&status=…&tx_ref=…&transaction_id=…
+async function handleBillingReturn() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('billing') !== 'return') return;
+  history.replaceState(null, '', location.pathname);
+  const txRef = q.get('tx_ref');
+  if (!txRef) return;
+  openPlan('Checking your payment…');
+  try {
+    const r = await api.confirmPayment(q.get('status') === 'cancelled' ? '' : q.get('transaction_id'), txRef);
+    plan = r;
+    if (r.upgraded) openPlan('Payment received. Welcome to Pro!', true);
+    else if (r.paymentStatus === 'cancelled') openPlan("Payment cancelled. You're still on Free.");
+    else if (r.paymentStatus === 'pending') openPlan("Your payment is still being processed. You'll switch to Pro as soon as Flutterwave confirms it.");
+    else openPlan("The payment didn't go through. You can try again.");
+  } catch (e) { openPlan(e.message); }
+}
+
 function fillForm() {
   $$('input[name="type"]').forEach((r) => { r.checked = r.value === doc.type; });
   $$('input[name="layout"]').forEach((r) => { r.checked = r.value === doc.layout; });
@@ -354,10 +458,12 @@ async function saveDoc() {
     saveDraft(); fillForm();
     status(`Saved ${doc.number}.`);
     refreshSaved();
+    refreshPlan();
     return true;
   } catch (e) {
     status(e.message);
     if (e.status === 409) form.elements.number.focus();
+    if (e.status === 402) { await refreshPlan(); openPlan(e.message); }
     return false;
   } finally { saving = false; }
 }
@@ -508,6 +614,9 @@ document.addEventListener('click', (e) => {
   else if (act === 'sign-out') signOut();
   else if (act === 'resend-verification') resendVerification(a);
   else if (act === 'remove-logo') removeLogo();
+  else if (act === 'open-plan') openPlan();
+  else if (act === 'upgrade') upgrade(a);
+  else if (act === 'cancel-plan') cancelPlan(a);
   else if (act === 'swatch') setBrandColor(a.dataset.color);
   else if (act === 'retry-fonts') { status('Loading fonts…'); brandFonts().then((ok) => { $('#font-warn').hidden = ok; renderPreview(); status(ok ? 'Brand fonts loaded.' : 'Fonts still not loading.'); }); }
 });
@@ -555,5 +664,7 @@ async function start() {
   }).catch((e) => status(e.message));
   fillNumber();
   refreshSaved();
+  refreshPlan();
+  handleBillingReturn();
 }
 start();

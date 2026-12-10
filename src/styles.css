@@ -209,3 +209,31 @@ label.btn { flex-direction: row; margin: 0; color: var(--ui-text); font-weight: 
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ui-text); }
 .swatch:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 @media (max-width: 480px) { .logo-row { flex-direction: column; align-items: flex-start; } }
+
+/* ---------- plan ---------- */
+.plan-pill { font-size: 13px; min-height: 36px; padding: 6px 12px; }
+.plan-pill.full { border-color: #E5A07A; color: #8A2E05; background: #FFF1E6; }
+.plan-pill.pro { color: var(--burnt); }
+.plan-dialog {
+  width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 18px; padding: 24px 24px 22px;
+  color: var(--ui-text); box-shadow: 0 30px 60px -20px rgba(40,20,5,.45);
+}
+.plan-dialog::backdrop { background: rgba(30,18,10,.45); }
+.plan-dialog h2 { margin: 0 0 14px; font-family: Montserrat, sans-serif; font-weight: 900; font-size: 24px; letter-spacing: -.02em; }
+.plan-close { position: absolute; top: 12px; right: 12px; }
+.plan-note { margin: -4px 0 14px; padding: 10px 12px; border-radius: 10px; background: #FFF1E6; color: #6E2B05; font-size: 13.5px; line-height: 1.45; }
+.plan-note.good { background: #E7F6EC; color: #145A2C; }
+.plan-meter { margin: 4px 0 6px; height: 10px; border-radius: 999px; background: var(--ui-bg); overflow: hidden; }
+.plan-meter span { display: block; height: 100%; border-radius: inherit; background: var(--orange); }
+.plan-meter.full span { background: #C2410C; }
+.plan-usage { margin: 0 0 18px; font-size: 13.5px; color: var(--ui-sub); }
+.plan-usage b { color: var(--ui-text); }
+.plan-offer { border: 1px solid var(--ui-line); border-radius: 14px; padding: 16px; background: #FFFBF5; }
+.plan-offer h3 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 16px; }
+.plan-offer .price { font-family: Montserrat, sans-serif; font-weight: 900; font-size: 26px; letter-spacing: -.02em; }
+.plan-offer .price small { font-family: Inter, sans-serif; font-weight: 500; font-size: 13px; color: var(--ui-sub); letter-spacing: 0; }
+.plan-offer ul { margin: 10px 0 14px; padding-left: 18px; color: var(--ui-text); line-height: 1.6; font-size: 13.5px; }
+.plan-offer .btn { width: 100%; }
+.plan-fine { margin: 10px 0 0; font-size: 12.5px; color: var(--ui-sub); line-height: 1.45; }
+.plan-status { margin: 0 0 16px; line-height: 1.55; font-size: 14px; }
+.plan-dialog .btn.danger { color: #9B2C0C; }
