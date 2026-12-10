@@ -15,10 +15,8 @@ const KEY_DRAFT = 'eko.draft.v2';
 const loadDraft = () => { try { return JSON.parse(localStorage.getItem(KEY_DRAFT)); } catch { return null; } };
 const saveDraft = () => { try { localStorage.setItem(KEY_DRAFT, JSON.stringify(doc)); } catch { /* storage full or blocked */ } };
 
-const DEFAULT_BIZ = {
-  name: 'Eko Studios', owner: 'Ekojikoko Oghenemudia Peter', title: 'CEO', phone: '09043453245',
-  bank: 'GTBank', acctName: 'Ekojikoko Oghenemudia Peter', acctNo: '0622485172',
-};
+// Filled in from the server once the signed-in business is known.
+const DEFAULT_BIZ = { name: '', owner: '', title: '', phone: '', bank: '', acctName: '', acctNo: '', docPrefix: '' };
 let biz = { ...DEFAULT_BIZ };
 let savedList = [];
 
@@ -109,7 +107,7 @@ function renderTotals(c) {
 // ---------- form ----------
 const form = $('#form');
 const FIELDS = ['number', 'date', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
-const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo'];
+const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix'];
 
 function fillForm() {
   $$('input[name="type"]').forEach((r) => { r.checked = r.value === doc.type; });
@@ -155,7 +153,14 @@ let bizTimer = null;
 function queueBizSave() {
   clearTimeout(bizTimer);
   bizTimer = setTimeout(async () => {
-    try { biz = { ...biz, ...(await api.saveSettings(biz)) }; $('#biz-hint').textContent = 'Saved on the server and used on every document.'; }
+    // An empty prefix isn't sent, so the server keeps the current one while it's being retyped.
+    const payload = { ...biz, docPrefix: (biz.docPrefix || '').trim() || undefined };
+    try {
+      const saved = await api.saveSettings(payload);
+      biz = { ...biz, ...saved };
+      if (document.activeElement !== form.elements.b_docPrefix) form.elements.b_docPrefix.value = saved.docPrefix;
+      $('#biz-hint').textContent = 'Saved on the server and used on every document.';
+    }
     catch (e) { $('#biz-hint').textContent = 'Not saved: ' + e.message; }
   }, 700);
 }
@@ -396,10 +401,10 @@ async function signOut() {
 
 async function start() {
   // Nothing loads until we know who is signed in; a 401 sends the browser to /login.
-  let user;
-  try { ({ user } = await api.me()); } catch (e) { if (e.status !== 401) { document.documentElement.classList.remove('auth-pending'); status(e.message); } return; }
-  $('#who').textContent = user.name || user.email;
-  $('#who').title = user.email;
+  let user, business;
+  try { ({ user, business } = await api.me()); } catch (e) { if (e.status !== 401) { document.documentElement.classList.remove('auth-pending'); status(e.message); } return; }
+  $('#who').textContent = business ? business.name : (user.name || user.email);
+  $('#who').title = `Signed in as ${user.email}`;
   document.documentElement.classList.remove('auth-pending');
 
   window.EkoStudio = { calc: () => calc(doc), get doc() { return doc; } };
