@@ -1,7 +1,8 @@
 // Trade designs: full designs made for a kind of business. Laundries and cleaners get soap
 // bubbles and a washing line; food sellers get cooked food, snacks, pastries or a market
 // stall; salons get mirrors, barber poles and beauty tools; fashion designers get a tape
-// measure, an Ankara print and a dress form. Like the designs in designs.js, each draws the whole document in the business's
+// measure, an Ankara print and a dress form; mechanics get tools, tyres and a car;
+// photographers get a camera, film and photographs. Like the designs in designs.js, each draws the whole document in the business's
 // colour, logo and fonts; themes.js lists them and templates.js hands documents to them.
 import { esc } from './calc.js';
 import { docStyle, logoHtml, mix, contrast } from './brand.js';
@@ -17,6 +18,10 @@ import {
   lipstick, polish, brush, flower, sprig,
   tapeMeasure, spool, needle, pin, dressForm, swatch, hangerHook, ankaraPrint,
 } from './styleart.js';
+import {
+  spanner, screwdriver, hammer, pliers, gear, tyre, car, oilCan, hazard, chequer, pegboard,
+  camera, aperture, photo, peg,
+} from './workart.js';
 
 const sentence = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 const qtyLine = (l) => (l.qty !== '' && l.q !== 1 ? `${l.qty} × ${l.rate}` : '');
@@ -482,4 +487,253 @@ function atelier(d, c, biz) {
   </div>`;
 }
 
-export const TRADE_DESIGNS = { laundry, sparkle: sparkleClean, kitchen, takeaway, bakery, market, salon, barber, glow, tailor, ankara, atelier };
+// =====================================================================
+// Garage (A4): a mechanic's job card. Hazard stripes top and bottom, a
+// riveted steel plate with the car in the brand colour, and a ticked
+// list of parts and labour. For mechanics and auto workshops.
+// =====================================================================
+function garage(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const stripe = contrast(brand, '#1B1D21') >= 3 ? brand : '#F2C94C'; // stripes must show on black
+  const rows = p.lines.map((l) => `<tr><td class="gr-chk"><i></i></td><td class="gr-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-garage" style="${docStyle(b)};--ink:${inkOf(b)};--hz:${hazard(stripe)}">
+    <div class="gr-hz" aria-hidden="true"></div>
+    <header class="gr-plate">
+      <i class="gr-rv"></i><i class="gr-rv"></i><i class="gr-rv"></i><i class="gr-rv"></i>
+      <div class="gr-head">
+        <div class="gr-brand">${b.logo ? logoHtml(b, 44, { chip: true, maxWidth: 240 }) : `<div class="gr-name">${up(p.name)}</div>`}</div>
+        <h1>${up(p.title)}</h1>
+        <div class="gr-hand">${p.isInv ? 'Fixed right, first time' : 'Thank you. Drive safe!'}</div>
+      </div>
+      <div class="gr-car">${car(300, brand)}</div>
+    </header>
+    <div class="gr-tools" aria-hidden="true">${spanner(170, '#C9CED6')}${screwdriver(150, brand)}${oilCan(66, brand)}</div>
+    <section class="gr-meta">
+      <div><span>Customer</span><b>${p.client || '&nbsp;'}</b></div>
+      <div><span>Job no.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On collection') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    ${p.forLine ? `<div class="gr-for"><span>Job</span>${p.forLine}</div>` : ''}
+    <table class="gr-items">
+      <thead><tr><th class="gr-chk">Done</th><th class="gr-d">Parts &amp; labour</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="gr-sums">${totals(p, 'gr')}</div>
+    ${noteHtml(p, 'gr-note')}
+    <div class="gr-bottom">
+      <div class="gr-pay"><div class="gr-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'gr-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="gr-sign"><div class="tr-stamp gr-stamp"><span>${p.st.word}</span></div><div class="gr-sig">${p.owner || p.name}</div>${p.role ? `<div class="gr-role">${p.role}</div>` : ''}${p.phone ? `<div class="gr-role">${p.phone}</div>` : ''}</div>
+    </div>
+    <div class="gr-hz gr-hz-b" aria-hidden="true"></div>
+  </div>`;
+}
+
+// =====================================================================
+// Toolbox (slip): a work sheet on a clipboard in the brand colour, in
+// front of a workshop pegboard with a hammer, spanner, pliers and
+// screwdriver hanging up. For mechanics, fitters and repairers.
+// =====================================================================
+function toolbox(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="tbx-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-toolbox" style="${docStyle(b)};--ink:${inkOf(b)};--board:${pegboard()}">
+    <div class="tbx-rack" aria-hidden="true">
+      <span class="tbx-t1">${hammer(120, brand)}</span>
+      <span class="tbx-t2">${spanner(150, '#C9CED6')}</span>
+      <span class="tbx-t3">${pliers(110, brand)}</span>
+      <span class="tbx-t4">${screwdriver(140, brand)}</span>
+    </div>
+    <div class="tbx-clipboard">
+      <div class="tbx-clip" aria-hidden="true"><i></i></div>
+      <div class="tbx-paper">
+        <div class="tbx-brand">${b.logo ? logoHtml(b, 46, { maxWidth: 240 }) : `<div class="tbx-name">${p.name}</div>`}</div>
+        <div class="tbx-est">Repairs · Servicing · Parts</div>
+        <h1 class="tbx-title">${up(p.title)}</h1>
+        <div class="tbx-meta">
+          <div><span>Customer</span><b>${p.client || '&nbsp;'}</b></div>
+          <div><span>No.</span><b>${p.number}</b></div>
+          <div><span>Date</span><b>${p.date}</b></div>
+        </div>
+        ${p.forLine ? `<div class="tbx-for">${p.forLine}</div>` : ''}
+        <ul class="tbx-items">${rows}</ul>
+        <div class="tbx-sums">${totals(p, 'tbx')}</div>
+        ${noteHtml(p, 'tbx-note')}
+        <div class="tbx-foot">
+          <div class="tbx-pay">${payRows(p, 'tbx-pr')}${p.isInv && p.due ? `<div class="tbx-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+          <div class="tr-stamp tbx-stamp"><span>${p.st.word}</span></div>
+        </div>
+        ${p.terms ? `<div class="tbx-terms">${p.terms}</div>` : ''}
+        <div class="tbx-hand">${p.isInv ? 'Job done right' : 'Thanks! Back on the road'}</div>
+        <div class="tbx-sig">${p.owner || p.name}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Pit stop (slip): a race-day card on asphalt, between chequered flags,
+// with a tyre on a brand-coloured rim and turning gears.
+// For tyre shops, vulcanizers, auto parts and car service.
+// =====================================================================
+function pitstop(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="ps-desc">${up(l.desc || '&nbsp;')}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-pitstop" style="${docStyle(b)};--ink:${inkOf(b)};--chq:${chequer(11)}">
+    <div class="ps-road" aria-hidden="true"></div>
+    <div class="ps-card">
+      <div class="ps-flag" aria-hidden="true"></div>
+      <div class="ps-tyre" aria-hidden="true">${tyre(170, brand)}</div>
+      <div class="ps-gears" aria-hidden="true">${gear(70, brand)}${gear(44, '#C9CED6', 8)}</div>
+      <div class="ps-body">
+        <div class="ps-brand">${b.logo ? logoHtml(b, 46, { maxWidth: 230 }) : `<div class="ps-name">${up(p.name)}</div>`}</div>
+        <div class="ps-est">Tyres · Parts · Service</div>
+        <h1 class="ps-title">${up(p.title)}</h1>
+        <div class="ps-meta">
+          <div><span>Driver</span><b>${p.client || '&nbsp;'}</b></div>
+          <div><span>No.</span><b>${p.number}</b></div>
+          <div><span>Date</span><b>${p.date}</b></div>
+        </div>
+        ${p.forLine ? `<div class="ps-for">${p.forLine}</div>` : ''}
+        <ul class="ps-items">${rows}</ul>
+        <div class="ps-sums">${totals(p, 'ps')}</div>
+        ${noteHtml(p, 'ps-note')}
+        <div class="ps-foot">
+          <div class="ps-pay">${payRows(p, 'ps-pr')}${p.isInv && p.due ? `<div class="ps-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+          <div class="tr-stamp ps-stamp"><span>${p.st.word}</span></div>
+        </div>
+        ${p.terms ? `<div class="ps-terms">${p.terms}</div>` : ''}
+        <div class="ps-hand">${p.isInv ? 'Back on the road in no time' : 'Thanks for stopping by. Drive safe!'}</div>
+      </div>
+      <div class="ps-flag" aria-hidden="true"></div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Film strip (A4): a strip of negatives runs across the top, each
+// frame a photograph lit in the brand colour; a camera by the title.
+// For photographers and studios.
+// =====================================================================
+function filmstrip(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const frames = ['hills', 'portrait', 'sea', 'city', 'portrait'].map((k, i) => `<div class="fs-frame">${photo(132, 92, brand, k)}<span>${i + 12}${i % 2 ? 'A' : ''}</span></div>`).join('');
+  const rows = p.lines.map((l) => `<tr><td class="fs-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-filmstrip" style="${docStyle(b)};--ink:${inkOf(b)}">
+    <div class="fs-strip" aria-hidden="true"><div class="fs-frames">${frames}</div></div>
+    <header class="fs-top">
+      <div class="fs-cam" aria-hidden="true">${camera(150, brand)}</div>
+      <div class="fs-head">
+        ${b.logo ? logoHtml(b, 48, { maxWidth: 260 }) : `<div class="fs-name">${p.name}</div>`}
+        <h1>${p.title}</h1>
+        <div class="fs-hand">${p.isInv ? 'Every moment, beautifully kept' : 'Thank you for letting us tell your story'}</div>
+      </div>
+    </header>
+    <section class="fs-meta">
+      <div><span>${p.isInv ? 'Client' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+      <div><span>No.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    <table class="fs-items">
+      <thead><tr><th class="fs-d">Shoot &amp; prints</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="fs-sums">${totals(p, 'fs')}</div>
+    ${noteHtml(p, 'fs-note')}
+    <div class="fs-bottom">
+      <div class="fs-pay"><div class="fs-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'fs-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="fs-sign"><div class="tr-stamp fs-stamp"><span>${p.st.word}</span></div><div class="fs-sig">${p.owner || p.name}</div>${p.role ? `<div class="fs-role">${p.role}</div>` : ''}${p.phone ? `<div class="fs-role">${p.phone}</div>` : ''}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Snapshot (slip): the bill written on a big instant photo, taped down
+// on a desk among other prints. For photographers, events and
+// portrait studios.
+// =====================================================================
+function snapshot(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="sn-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-snapshot" style="${docStyle(b)};--ink:${inkOf(b)};--desk:${mix(brand, '#EFE6D8', 0.82)}">
+    <div class="sn-scatter" aria-hidden="true">
+      <div class="sn-mini sn-m1">${photo(110, 96, brand, 'sea')}</div>
+      <div class="sn-mini sn-m2">${photo(110, 96, brand, 'city')}</div>
+      <div class="sn-mini sn-m3">${photo(110, 96, brand, 'hills')}</div>
+    </div>
+    <div class="sn-print">
+      <i class="sn-tape sn-tl" aria-hidden="true"></i><i class="sn-tape sn-tr" aria-hidden="true"></i>
+      <div class="sn-photo" aria-hidden="true">${photo(504, 280, brand, 'portrait')}</div>
+      <div class="sn-cap">${p.isInv ? 'Smile! Your shoot is booked' : 'Thanks for the shoot!'}</div>
+      <div class="sn-row">
+        <div class="sn-brand">${b.logo ? logoHtml(b, 42, { maxWidth: 220 }) : `<div class="sn-name">${p.name}</div>`}</div>
+        <h1 class="sn-title">${p.title}</h1>
+      </div>
+      <div class="sn-meta">
+        <div><span>For</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="sn-for">${p.forLine}</div>` : ''}
+      <ul class="sn-items">${rows}</ul>
+      <div class="sn-sums">${totals(p, 'sn')}</div>
+      ${noteHtml(p, 'sn-note')}
+      <div class="sn-foot">
+        <div class="sn-pay">${payRows(p, 'sn-pr')}${p.isInv && p.due ? `<div class="sn-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp sn-stamp"><span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="sn-terms">${p.terms}</div>` : ''}
+      <div class="sn-sig">${p.owner || p.name}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Viewfinder (A4): the page seen through a camera. Corner brackets, a
+// read-out bar along the top, a focus box on the client, an aperture
+// behind the title and an exposure scale at the foot.
+// For photographers and videographers.
+// =====================================================================
+function viewfinder(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td class="vf-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const ticks = ['−2', '', '', '−1', '', '', '0', '', '', '+1', '', '', '+2'].map((t) => `<i${t === '0' ? ' class="vf-zero"' : ''}>${t ? `<em>${t}</em>` : ''}</i>`).join('');
+  return `<div class="doc dz dz-viewfinder" style="${docStyle(b)};--ink:${inkOf(b)}">
+    <div class="vf-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="vf-ap" aria-hidden="true">${aperture(380, pale(brand, 0.8))}</div>
+    <div class="vf-hud" aria-hidden="true">
+      <span class="vf-rec"><i></i>${p.isInv ? 'Ready' : 'Saved'}</span>
+      <span>ISO 200</span><span>f/2.8</span><span>1/250</span>
+      <span class="vf-bat"><i></i></span>
+    </div>
+    <header class="vf-top">
+      ${b.logo ? logoHtml(b, 50, { maxWidth: 260 }) : `<div class="vf-name">${p.name}</div>`}
+      <h1>${p.title}</h1>
+      <div class="vf-hand">${p.isInv ? 'Framed, focused and yours' : 'Thank you. That\'s a wrap!'}</div>
+    </header>
+    <section class="vf-meta">
+      <div class="vf-focus"><span>${p.isInv ? 'Client' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+      <div><span>No.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    <table class="vf-items">
+      <thead><tr><th>No.</th><th class="vf-d">Shoot</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="vf-sums">${totals(p, 'vf')}</div>
+    ${noteHtml(p, 'vf-note')}
+    <div class="vf-bottom">
+      <div class="vf-pay"><div class="vf-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'vf-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="vf-sign"><div class="tr-stamp vf-stamp"><span>${p.st.word}</span></div><div class="vf-sig">${p.owner || p.name}</div>${p.role ? `<div class="vf-role">${p.role}</div>` : ''}${p.phone ? `<div class="vf-role">${p.phone}</div>` : ''}</div>
+    </div>
+    <div class="vf-scale" aria-hidden="true">${ticks}</div>
+  </div>`;
+}
+
+export const TRADE_DESIGNS = {
+  laundry, sparkle: sparkleClean, kitchen, takeaway, bakery, market,
+  salon, barber, glow, tailor, ankara, atelier,
+  garage, toolbox, pitstop, filmstrip, snapshot, viewfinder,
+};

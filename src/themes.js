@@ -34,6 +34,12 @@ export const THEMES = [
   { id: 'tailor', name: 'Tailor', design: true, layout: 'a4', trade: true, blurb: 'Pattern paper and a tape measure, for tailors and dressmakers' },
   { id: 'ankara', name: 'Ankara', design: true, layout: 'slip', trade: true, blurb: 'A hang tag on an Ankara print, for fashion designers' },
   { id: 'atelier', name: 'Atelier', design: true, layout: 'a4', trade: true, blurb: 'A dress form and fabric swatches, for fashion houses' },
+  { id: 'garage', name: 'Garage', design: true, layout: 'a4', trade: true, blurb: 'A job card with hazard stripes and a car, for mechanics' },
+  { id: 'toolbox', name: 'Toolbox', design: true, layout: 'slip', trade: true, blurb: 'A clipboard in front of a pegboard of tools, for repairers' },
+  { id: 'pitstop', name: 'Pit stop', design: true, layout: 'slip', trade: true, blurb: 'Chequered flags and a tyre, for tyre shops and auto parts' },
+  { id: 'filmstrip', name: 'Film strip', design: true, layout: 'a4', trade: true, blurb: 'A strip of photographs and a camera, for photographers' },
+  { id: 'snapshot', name: 'Snapshot', design: true, layout: 'slip', trade: true, blurb: 'The bill on an instant photo, taped to a desk' },
+  { id: 'viewfinder', name: 'Viewfinder', design: true, layout: 'a4', trade: true, blurb: 'Seen through the camera, for photographers and videographers' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",
