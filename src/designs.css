@@ -214,7 +214,7 @@
   position: relative; width: 568px; margin: 0 auto; padding: 46px 46px 40px; transform: rotate(-.7deg);
   background-color: #F3F2EE;
   background-image:
-    linear-gradient(162deg, transparent 50%, rgba(229, 72, 77, .22) 78%, rgba(229, 72, 77, .38) 100%),
+    linear-gradient(162deg, transparent 50%, var(--rs-tint) 78%, var(--rs-tint2) 100%),
     radial-gradient(rgba(23, 18, 14, .09) 1px, transparent 1.4px),
     linear-gradient(180deg, transparent 46%, rgba(0, 0, 0, .06) 46.2%, rgba(255, 255, 255, .5) 46.6%, transparent 47.4%);
   background-size: 100% 100%, 5px 5px, 100% 100%;
@@ -287,7 +287,7 @@
 /* ---------- 8. Ledger book (A4) ---------- */
 .doc.dz-ledger { display: flex; flex-direction: column; width: 794px; min-height: 1123px; color: #2A3B4C; font-family: Fraunces, Georgia, serif; padding: 50px 56px 48px 104px;
   background-color: #FBF6E6; background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(76, 128, 160, .2) 31px 32px); }
-.lg-margin { position: absolute; top: 0; bottom: 0; left: 76px; width: 6px; border-left: 1.5px solid rgba(214, 72, 72, .6); border-right: 1.5px solid rgba(214, 72, 72, .6); }
+.lg-margin { position: absolute; top: 0; bottom: 0; left: 76px; width: 6px; border-left: 1.5px solid var(--stamp); border-right: 1.5px solid var(--stamp); opacity: .6; }
 .lg-hand { font-family: var(--font-hand); font-weight: 700; color: var(--ink2); font-size: calc(22px * var(--hand-scale)); line-height: 1.1; }
 .lg-print { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 12px; letter-spacing: .03em; color: #2A3B4C; white-space: nowrap; }
 .lg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 14px; border-bottom: 3px double #2A3B4C; }
@@ -295,7 +295,7 @@
 .lg-small { margin-top: 8px; font-size: 12px; font-style: italic; }
 .lg-box { flex: none; border: 2px solid #2A3B4C; padding: 8px 14px 10px; text-align: center; background: #FBF6E6; }
 .lg-kind { font-weight: 800; font-style: italic; font-size: 22px; }
-.lg-no { margin-top: 4px; font-family: "JetBrains Mono", monospace; font-weight: 800; color: #C8323C; font-size: 15px; letter-spacing: .06em; }
+.lg-no { margin-top: 4px; font-family: "JetBrains Mono", monospace; font-weight: 800; color: var(--stamp); font-size: 15px; letter-spacing: .06em; }
 .lg-no span { font-family: Fraunces, Georgia, serif; color: #2A3B4C; font-size: 12px; font-weight: 600; margin-right: 6px; letter-spacing: 0; }
 .lg-date { display: flex; align-items: baseline; gap: 10px; margin-top: 22px; }
 .lg-line { flex: 1; border-bottom: 1.5px dotted #2A3B4C; padding: 0 8px 1px; min-width: 0; overflow-wrap: anywhere; }

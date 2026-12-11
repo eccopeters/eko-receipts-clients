@@ -2,9 +2,16 @@
 // preview to move, resize, turn and delete them. Works with a mouse, a pen or a finger.
 import { esc } from './calc.js';
 import { brandOf, docStyle } from './brand.js';
-import { STICKERS, STICKER_COLORS, stickerOf, hasText, stickerArt } from './stickers.js';
+import { STICKERS, STICKER_COLORS, stickerOf, hasText, stickerArt, imageSrcOk } from './stickers.js';
+import { prepareStickerImage } from './bgremove.js';
 
 const MAX = 40;
+const MAX_PICTURES = 8; // per document (the server allows the same)
+// Pictures the customer uploaded, kept in this browser so they can be used again.
+const KEY_LIB = 'eko-sticker-pictures';
+const LIB_MAX = 16;
+const loadLib = () => { try { const l = JSON.parse(localStorage.getItem(KEY_LIB) || '[]'); return Array.isArray(l) ? l.filter(imageSrcOk) : []; } catch { return []; } };
+const saveLib = (l) => { try { localStorage.setItem(KEY_LIB, JSON.stringify(l.slice(0, LIB_MAX))); } catch { /* full or private: the picture is still on the document */ } };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round1 = (v) => Math.round(v * 10) / 10;
 
@@ -23,17 +30,34 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
     const b = brandOf(getBiz());
     const pal = panel.querySelector('[data-stk-palette]');
     pal.setAttribute('style', docStyle(b)); // the brand's fonts and colours, as on the document
-    pal.innerHTML = STICKERS.filter((s) => s.group === group).map((s) =>
-      `<button type="button" class="stk-pick" draggable="true" data-kind="${s.kind}" title="${esc(s.name)}: tap to add, or drag onto the preview" aria-label="Add ${esc(s.name)}">
-        <span class="stk-pv">${stickerArt({ ...s, color: '' }, b, getBiz().name)}</span></button>`).join('');
+    if (group === 'uploads') {
+      pal.innerHTML = `<label class="stk-pick stk-upload" title="Upload a picture: PNG, JPEG, WebP, GIF or SVG">
+          <input type="file" class="visually-hidden" data-stk-file accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+          <span aria-hidden="true">+</span><small>Upload</small></label>` +
+        loadLib().map((src, i) => `<div class="stk-lib">
+          <button type="button" class="stk-pick" draggable="true" data-kind="image" data-lib="${i}" title="Tap to add, or drag onto the preview" aria-label="Add your picture ${i + 1}"><img src="${src}" alt=""></button>
+          <button type="button" class="stk-forget" data-stk-forget="${i}" aria-label="Remove picture ${i + 1} from your pictures">×</button></div>`).join('');
+    } else {
+      pal.innerHTML = STICKERS.filter((s) => s.group === group).map((s) =>
+        `<button type="button" class="stk-pick" draggable="true" data-kind="${s.kind}" title="${esc(s.name)}: tap to add, or drag onto the preview" aria-label="Add ${esc(s.name)}">
+          <span class="stk-pv">${stickerArt({ ...s, color: '' }, b, getBiz().name)}</span></button>`).join('');
+    }
+    const hint = panel.querySelector('[data-stk-hint]');
+    if (hint) hint.textContent = group === 'uploads'
+      ? 'Upload your own icon, logo or photo. A plain background is taken off for you. Your pictures stay in this browser to use again.'
+      : 'Tap one to add it, or drag it onto the preview. Then drag it into place.';
     panel.querySelectorAll('[data-stk-group]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.stkGroup === group)));
   }
-  function add(kind, x = null, y = null) {
+  function add(kind, x = null, y = null, src = '') {
     const k = stickerOf(kind); if (!k) return;
     const l = list();
     if (l.length >= MAX) { status(`A document can have at most ${MAX} stickers.`); return; }
+    if (kind === 'image') {
+      if (!imageSrcOk(src)) return;
+      if (l.filter((s) => s.kind === 'image').length >= MAX_PICTURES) { status(`A document can have at most ${MAX_PICTURES} pictures.`); return; }
+    }
     const n = l.length % 6;
-    l.push({ kind, x: x ?? 50 + (n - 2.5) * 4, y: y ?? 30 + n * 3, size: k.size, rot: k.group === 'icons' ? 0 : -6, color: '', text: k.text || '' });
+    l.push({ kind, x: x ?? 50 + (n - 2.5) * 4, y: y ?? 30 + n * 3, size: k.size, rot: k.group === 'words' ? -6 : 0, color: '', text: k.text || '', ...(kind === 'image' ? { src } : {}) });
     sel = l.length - 1;
     changed(); renderEdit();
     // On a phone the preview is below the form: bring the new sticker into view to drag it.
@@ -56,7 +80,7 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
     box.innerHTML = `
       <div class="stk-edit-head"><b>${esc(k ? k.name : s.kind)}</b><span>Drag it on the preview. Corner handle: size · top handle: turn.</span></div>
       ${hasText(s.kind) ? `<label>Words<input data-stk-k="text" maxlength="60" value="${esc(s.text)}"></label>` : ''}
-      <div class="stk-colors" role="radiogroup" aria-label="Sticker colour">
+      <div class="stk-colors" role="radiogroup" aria-label="Sticker colour"${s.kind === 'image' ? ' hidden' : ''}>
         ${STICKER_COLORS.map((c) => `<label class="stk-col${c === '' ? ' is-brand' : ''}" title="${c === '' ? 'Brand colour' : c}"><input type="radio" name="stk-color" value="${c}"${(s.color || '') === c ? ' checked' : ''}><span style="background:${c || 'var(--brand, #F26A21)'}"></span></label>`).join('')}
         <label class="stk-col stk-custom" title="Any colour"><input type="color" data-stk-k="color" value="${s.color || '#F26A21'}"><span aria-hidden="true">+</span></label>
       </div>
@@ -76,8 +100,10 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
   panel.addEventListener('click', (e) => {
     const g = e.target.closest('[data-stk-group]');
     if (g) { group = g.dataset.stkGroup; renderPalette(); return; }
+    const forget = e.target.closest('[data-stk-forget]');
+    if (forget) { const l = loadLib(); l.splice(+forget.dataset.stkForget, 1); saveLib(l); renderPalette(); return; }
     const pick = e.target.closest('.stk-pick');
-    if (pick) { add(pick.dataset.kind); return; }
+    if (pick && pick.dataset.kind) { add(pick.dataset.kind, null, null, pick.dataset.lib != null ? loadLib()[+pick.dataset.lib] : ''); return; }
     if (e.target.closest('[data-stk-clear]')) {
       if (confirm('Take every sticker off this document?')) { getDoc().stickers = []; sel = -1; changed(); renderEdit(); }
       return;
@@ -91,7 +117,24 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
     } else if (act.dataset.stkAct === 'front') { l.splice(sel, 1); l.push(s); sel = l.length - 1; }
     changed(); renderEdit();
   });
+  // An uploaded picture: ready it, keep it in "Your pictures" and put it on the document.
+  async function upload(file, x = null, y = null) {
+    if (!file) return;
+    status('Getting your picture ready…');
+    try {
+      const src = await prepareStickerImage(file);
+      const lib = loadLib().filter((p) => p !== src); lib.unshift(src); saveLib(lib);
+      if (group === 'uploads') renderPalette();
+      add('image', x, y, src);
+      status('Picture added: drag it into place.');
+    } catch (err) { status(err.message || "Couldn't use that picture."); }
+  }
+  panel.addEventListener('change', (e) => {
+    const f = e.target.closest('[data-stk-file]'); if (!f) return;
+    upload(f.files[0]); f.value = '';
+  });
   panel.addEventListener('input', (e) => {
+    if (e.target.closest('[data-stk-file]')) return;
     const s = list()[sel]; if (!s) return;
     const t = e.target;
     if (t.name === 'stk-color') s.color = t.value;
@@ -104,7 +147,7 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
   });
   panel.addEventListener('dragstart', (e) => {
     const pick = e.target.closest('.stk-pick'); if (!pick) return;
-    e.dataTransfer.setData('text/x-eko-sticker', pick.dataset.kind);
+    e.dataTransfer.setData('text/x-eko-sticker', pick.dataset.lib != null ? 'image:' + pick.dataset.lib : pick.dataset.kind);
     e.dataTransfer.effectAllowed = 'copy';
   });
 
@@ -113,12 +156,19 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
     const r = root().getBoundingClientRect();
     return { x: clamp(((cx - r.left) / r.width) * 100, 0, 100), y: clamp(((cy - r.top) / r.height) * 100, 0, 100) };
   };
-  docEl.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-eko-sticker')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  docEl.addEventListener('dragover', (e) => {
+    const t = e.dataTransfer.types;
+    if (t.includes('text/x-eko-sticker') || t.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  });
   docEl.addEventListener('drop', (e) => {
+    const p = pct(e.clientX, e.clientY);
+    // A picture file dropped straight from the computer.
+    const file = [...(e.dataTransfer.files || [])].find((f) => f.type.startsWith('image/'));
+    if (file) { e.preventDefault(); upload(file, round1(p.x), round1(p.y)); return; }
     const kind = e.dataTransfer.getData('text/x-eko-sticker'); if (!kind) return;
     e.preventDefault();
-    const p = pct(e.clientX, e.clientY);
-    add(kind, round1(p.x), round1(p.y));
+    if (kind.startsWith('image:')) add('image', round1(p.x), round1(p.y), loadLib()[+kind.slice(6)]);
+    else add(kind, round1(p.x), round1(p.y));
   });
 
   // Handles, drawn on the selected sticker after each redraw (never part of an export).

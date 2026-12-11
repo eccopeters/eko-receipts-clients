@@ -99,7 +99,7 @@ function slipHtml(d, c, biz) {
           <div class="pay">${pay}</div>
           <div class="foot">
             <div><div class="thanks">Thank you!</div><div class="contact">QUESTIONS? CALL ${esc(biz.phone)}</div></div>
-            <div class="stamp"><div class="main">${st.stamp}</div><div class="sub">${esc(st.sub)}</div></div>
+            <div class="stamp"><div class="main">${st.word}</div><div class="sub">${esc(st.sub)}</div></div>
           </div>
         </div>
         ${teeth(620, 20, 10, false, '#FFF8EC')}
@@ -157,7 +157,7 @@ function a4Html(d, c, biz) {
       ${noteHtml(d)}
       <div class="paysig">${payBox}
         <div class="sig">
-          <div class="stamp"><div class="main">${st.stamp}</div></div>
+          <div class="stamp"><div class="main">${st.word}</div></div>
           <div class="line"></div>
           <div class="k">For ${esc(biz.name)}</div>
           <div class="n">${esc(biz.owner)}${biz.title ? ' — ' + esc(biz.title) : ''}</div>
@@ -185,6 +185,8 @@ const withStickers = (html, d, biz) => {
   const layer = stickersHtml(d.stickers, lookOf(d, biz).b, biz.name);
   return layer ? html.replace(/<\/div>\s*$/, layer + '</div>') : html;
 };
-const draw = (own, d, c, biz, opts) => withMark(withStickers((DESIGNS[d.template] || own)(d, c, biz), d, biz), opts.watermark);
+// The customer can hide a design's built-in stamp (the PAID / UNPAID seal and the status sticker).
+const withStampOff = (html, d) => (d.stampHide ? html.replace(/class="doc /, 'class="doc stamp-off ') : html);
+const draw = (own, d, c, biz, opts) => withMark(withStickers(withStampOff((DESIGNS[d.template] || own)(d, c, biz), d), d, biz), opts.watermark);
 export const renderSlip = (d, c, biz, opts = {}) => draw(slipHtml, d, c, biz, opts);
 export const renderA4 = (d, c, biz, opts = {}) => draw(a4Html, d, c, biz, opts);

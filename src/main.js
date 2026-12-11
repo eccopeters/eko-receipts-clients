@@ -12,6 +12,7 @@ import { paletteFromImage } from './logocolors.js';
 import { prepareLogo, loadPixels, findBackground, cutoutFrom } from './bgremove.js';
 import { INTERVALS } from './dashboard.js';
 import { THEMES, SEASONS, themeOf, inSeason, fitsLayout } from './themes.js';
+import { autoStamp } from './designs.js';
 import { DEFAULT_COLOR, QUICK_COLORS, HEADING_FONTS, HAND_FONTS, normalizeColor, brandOf, brandFaces } from './brand.js';
 
 // ---------- helpers ----------
@@ -59,7 +60,7 @@ document.addEventListener('click', (e) => {
 
 function blankDoc(type) {
   return {
-    id: null, type, layout: 'slip', template: '', tilt: true, currency: 'NGN',
+    id: null, type, layout: 'slip', template: '', tilt: true, currency: 'NGN', stampHide: false, stampText: '',
     number: '', date: today(), due: 'On receipt', dueDate: '',
     clientName: '', forLine: '', invoiceRef: '',
     items: [{ desc: '', qty: 1, rate: '' }],
@@ -88,11 +89,12 @@ function fromServer(d) {
 function toServer(d) {
   return {
     type: d.type, number: (d.number || '').trim(), date: d.date, layout: d.layout, template: d.template || '', tilt: !!d.tilt, currency: d.currency,
+    stampHide: !!d.stampHide, stampText: (d.stampText || '').trim(),
     due: d.due, dueDate: d.type === 'invoice' ? d.dueDate || '' : '', clientName: d.clientName, forLine: d.forLine, invoiceRef: d.invoiceRef,
     items: d.items.map((it) => ({ desc: it.desc, qty: num(it.qty), rate: num(it.rate) })),
     discount: num(d.discount), taxRate: num(d.taxRate), paidNow: num(d.paidNow), paidBefore: num(d.paidBefore),
     method: d.method, reference: d.reference, noteShow: !!d.noteShow, noteBadge: d.noteBadge, noteText: d.noteText, terms: d.terms,
-    stickers: (d.stickers || []).map(({ kind, x, y, size, rot, color, text }) => ({ kind, x: num(x), y: num(y), size: num(size), rot: num(rot), color: color || '', text: text || '' })),
+    stickers: (d.stickers || []).map(({ kind, x, y, size, rot, color, text, src }) => ({ kind, x: num(x), y: num(y), size: num(size), rot: num(rot), color: color || '', text: text || '', ...(kind === 'image' ? { src } : {}) })),
   };
 }
 
@@ -126,8 +128,9 @@ function renderPreview() {
   if (stickerEd) stickerEd.decorate();
   fitPreview();
   renderTotals(c);
+  const stampEl = document.querySelector('input[name="stampText"]'); if (stampEl) stampEl.placeholder = autoStamp(doc, c);
   const kind = doc.type === 'receipt' ? 'Receipt' : 'Invoice';
-  $('#tb-title').innerHTML = `${kind}${doc.number ? ` <b>${esc(doc.number)}</b>` : ''}${doc.clientName ? ` · ${esc(doc.clientName)}` : ''}${doc.id ? '' : ' · not saved yet'}`;
+  $('#tb-title').innerHTML = `${kind}${doc.number ? ` <b>${esc(doc.number)}</b>` : ''}${doc.clientName ? ` · ${esc(doc.clientName)}` : ''}`;
 }
 function fitPreview() {
   const inner = docEl.firstElementChild; if (!inner) return;
@@ -157,7 +160,7 @@ function renderTotals(c) {
 // ---------- form ----------
 const form = $('#form');
 stickerEd = initStickerEditor({ panel: $('#stk-panel'), docEl, getDoc: () => doc, getBiz: () => biz, changed, status });
-const FIELDS = ['number', 'date', 'dueDate', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
+const FIELDS = ['stampText', 'number', 'date', 'dueDate', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
 const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix'];
 
 // ---------- brand ----------
@@ -472,11 +475,13 @@ function fillForm() {
   FIELDS.forEach((f) => { const el = form.elements[f]; if (el) el.value = doc[f] ?? ''; });
   form.elements.tilt.checked = !!doc.tilt;
   form.elements.noteShow.checked = !!doc.noteShow;
+  form.elements.stampShow.checked = !doc.stampHide;
   fillBiz();
   renderItems();
   applyVisibility();
   renderPreview();
   if (stickerEd) stickerEd.refresh();
+  setSaveState(doc.id ? 'saved' : 'new');
 }
 // Templates on offer: the plain look, the full designs, and seasonal ones while their
 // season is on (or when this document already uses one). A design is drawn for one
@@ -498,6 +503,7 @@ function applyVisibility() {
   $$('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== doc.type; });
   $('.note-fields').classList.toggle('on', !!doc.noteShow);
   form.elements.tilt.closest('label').hidden = doc.layout !== 'slip';
+  form.elements.stampText.disabled = !!doc.stampHide;
 }
 
 function renderItems() {
@@ -520,7 +526,51 @@ function changed() {
   renderPreview();
   clearTimeout(draftTimer);
   draftTimer = setTimeout(saveDraft, 250);
+  queueAutoSave();
 }
+
+// ---------- auto-save ----------
+// A document that has been saved once saves itself a moment after each change. A new one
+// waits for the first Save (it counts towards the plan), and is kept in this browser until then.
+const AUTO_DELAY = 1200;
+let autoTimer = null, autoDoc = null, autoBusy = false, autoAgain = false;
+function setSaveState(state, msg = '') {
+  const el = $('#save-state'); if (!el) return;
+  const text = { new: 'Not saved yet', dirty: 'Unsaved changes', saving: 'Saving…', saved: 'All changes saved', error: `Couldn't save: ${msg}` }[state] || '';
+  el.textContent = text; el.dataset.state = state; el.title = state === 'error' ? msg : state === 'saved' ? 'Changes save themselves as you work.' : '';
+}
+function queueAutoSave() {
+  if (!doc.id) { setSaveState('new'); return; }
+  autoDoc = doc;
+  setSaveState('dirty');
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(runAutoSave, AUTO_DELAY);
+}
+async function runAutoSave() {
+  clearTimeout(autoTimer); autoTimer = null;
+  const d = autoDoc; if (!d || !d.id) return;
+  if (autoBusy || saving) { autoAgain = true; return; }
+  autoBusy = true; setSaveState('saving');
+  const body = toServer(d);
+  try {
+    const saved = await api.updateDocument(d.id, body);
+    if (!d.number && saved.number) { d.number = saved.number; if (d === doc) form.elements.number.value = saved.number; }
+    const lost = [];
+    if (body.template && !('template' in saved)) lost.push('the template');
+    if (body.stickers.length && !('stickers' in saved)) lost.push('the stickers');
+    if (lost.length) setSaveState('error', `the server didn't keep ${lost.join(' or ')}: it needs updating`);
+    else if (!autoTimer) setSaveState(d === doc ? 'saved' : (doc.id ? 'dirty' : 'new'));
+    if (!drawer.hidden) refreshSaved();
+  } catch (e) {
+    setSaveState('error', e.message);
+  } finally {
+    autoBusy = false;
+    if (autoAgain) { autoAgain = false; runAutoSave(); }
+  }
+}
+// Leaving or hiding the page: save now rather than lose the last change.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autoTimer) runAutoSave(); });
+addEventListener('beforeunload', (e) => { if (autoTimer || autoBusy) { runAutoSave(); e.preventDefault(); e.returnValue = ''; } });
 
 let bizTimer = null;
 let keepBrandHint = false; // the logo-match note stays up through the save it triggers
@@ -571,6 +621,7 @@ form.addEventListener('input', (e) => {
     return changed();
   }
   if (t.name === 'tilt') doc.tilt = t.checked;
+  else if (t.name === 'stampShow') { doc.stampHide = !t.checked; applyVisibility(); }
   else if (t.name === 'noteShow') { doc.noteShow = t.checked; applyVisibility(); }
   else if (t.name && t.name.startsWith('b_')) { biz[t.name.slice(2)] = t.value; queueBizSave(); }
   else if (t.name && t.name.startsWith('br_')) { brandInput(t); return; }
@@ -624,6 +675,8 @@ let saving = false;
 async function saveDoc() {
   if (saving) return false;
   saving = true;
+  clearTimeout(autoTimer); autoTimer = null; autoAgain = false;
+  setSaveState('saving');
   try {
     const body = toServer(doc);
     let saved;
@@ -642,14 +695,17 @@ async function saveDoc() {
     if (lost.includes('template')) { doc.template = body.template; doc.layout = body.layout; }
     if (lost.includes('stickers')) doc.stickers = body.stickers.map((x) => ({ ...x }));
     saveDraft(); fillForm();
-    if (lost.length) status(`Saved ${doc.number}, but the server didn't keep the ${lost.join(' or ')}: it is running an old version and needs updating.`, 15000);
-    else status(`Saved ${doc.number}.`);
+    if (lost.length) {
+      status(`Saved ${doc.number}, but the server didn't keep the ${lost.join(' or ')}: it is running an old version and needs updating.`, 15000);
+      setSaveState('error', `the server didn't keep the ${lost.join(' or ')}`);
+    } else { status(`Saved ${doc.number}. From now on, changes save themselves.`); setSaveState('saved'); }
     refreshSaved();
     refreshPlan();
     refreshClients();
     return true;
   } catch (e) {
     status(e.message);
+    setSaveState('error', e.message);
     if (e.status === 409) form.elements.number.focus();
     if (e.status === 402) { await refreshPlan(); openPlan(e.message); }
     return false;

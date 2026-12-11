@@ -59,7 +59,12 @@ export const STICKERS = [
   { kind: 'note', group: 'words', name: 'Sticky note', size: 170, text: 'Thanks for shopping with us!' },
   { kind: 'text', group: 'words', name: 'Handwriting', size: 240, text: 'See you soon!' },
   { kind: 'tick', group: 'words', name: 'Tick box', size: 250, text: 'Take all my money' },
+  // A picture the customer uploaded; its data: URL is in the sticker's src.
+  { kind: 'image', group: 'uploads', name: 'Your picture', size: 140 },
 ];
+// Only small inline PNG, JPEG and WebP pictures are drawn (the server checks the same).
+const IMAGE_SRC = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const imageSrcOk = (src) => typeof src === 'string' && IMAGE_SRC.test(src);
 export const stickerOf = (kind) => STICKERS.find((s) => s.kind === kind);
 export const hasText = (kind) => (stickerOf(kind) || {}).group === 'words';
 
@@ -140,6 +145,7 @@ export function stickerColor(s, b) {
 
 /** One sticker's drawing, without its position. */
 export function stickerArt(s, b, name = '') {
+  if (s.kind === 'image') return imageSrcOk(s.src) ? `<img class="stk-img" src="${s.src}" alt="" draggable="false">` : '';
   const col = stickerColor(s, b);
   if (ICONS[s.kind]) return `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${col}">${ICONS[s.kind]}</svg>`;
   return `<div class="stk-words" style="color:${col}">${drawWords(s, col, b, name)}</div>`;
@@ -149,7 +155,7 @@ export function stickerArt(s, b, name = '') {
 export function stickersHtml(list, b, name = '') {
   if (!Array.isArray(list) || !list.length) return '';
   return `<div class="stk-layer">${list.map((s, i) => {
-    if (!stickerOf(s.kind)) return '';
+    if (!stickerOf(s.kind) || (s.kind === 'image' && !imageSrcOk(s.src))) return '';
     const size = Math.max(16, Math.min(700, +s.size || 64));
     return `<div class="stk stk-k-${s.kind}" data-stk="${i}" style="left:${+s.x || 0}%;top:${+s.y || 0}%;width:${size}px;transform:translate(-50%,-50%) rotate(${+s.rot || 0}deg)">${stickerArt({ ...s, size }, b, name)}</div>`;
   }).join('')}</div>`;

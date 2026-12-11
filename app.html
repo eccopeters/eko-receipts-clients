@@ -29,7 +29,7 @@
         <button type="button" data-action="export-json"><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg> Download backup (JSON)</button>
       </div>
     </details>
-    <div class="tb-doc"><span class="tb-title" id="tb-title"></span></div>
+    <div class="tb-doc"><span class="tb-title" id="tb-title"></span><span class="tb-save" id="save-state" role="status" aria-live="polite"></span></div>
     <div class="topbar-actions">
       <button type="button" class="plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
       <button type="button" class="btn tb" data-action="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="tb-label">Share</span></button>
@@ -120,15 +120,22 @@
           <p class="seg-cap visually-hidden" id="tpl-cap">Template</p>
           <div class="tpl-picks" id="tpl-picks" role="radiogroup" aria-labelledby="tpl-cap"></div>
           </fieldset>
+          <fieldset class="card stamp-card">
+            <legend>Stamp</legend>
+            <label class="check"><input type="checkbox" name="stampShow" checked> Show the design's stamp</label>
+            <label>Stamp words<input name="stampText" maxlength="20" autocomplete="off" placeholder="PAID"></label>
+            <p class="hint">Leave empty for the automatic words: Unpaid, Paid or Part paid. Want a seal of your own as well? Add one from Stickers.</p>
+          </fieldset>
         </div>
         <div class="panel" data-panel="stickers">
-          <header class="panel-head"><h2>Stickers</h2><p>Seals, stamps, labels and icons. Drag them anywhere on the page.</p></header>
+          <header class="panel-head"><h2>Stickers</h2><p>Seals, labels, icons and your own pictures. Drag them anywhere on the page.</p></header>
           <section class="stk-panel card" id="stk-panel" aria-labelledby="stk-cap">
             <div class="stk-top"><p class="seg-cap" id="stk-cap">Stickers</p><span class="stk-count" data-stk-count></span><button type="button" class="link-btn" data-stk-clear hidden>Remove all</button></div>
-            <p class="hint">Tap one to add it, or drag it onto the preview. Then drag it into place.</p>
+            <p class="hint" data-stk-hint>Tap one to add it, or drag it onto the preview. Then drag it into place.</p>
             <div class="stk-tabs" role="tablist">
               <button type="button" role="tab" data-stk-group="icons" aria-selected="true">Icons</button>
               <button type="button" role="tab" data-stk-group="words" aria-selected="false">Seals &amp; labels</button>
+              <button type="button" role="tab" data-stk-group="uploads" aria-selected="false">Your pictures</button>
             </div>
             <div class="stk-palette doc" data-stk-palette></div>
             <div class="stk-edit" data-stk-edit hidden></div>
