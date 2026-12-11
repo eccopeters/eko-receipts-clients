@@ -7,6 +7,7 @@ import { api, dataUrl } from './api.js';
 import { ensureFonts } from './fonts.js';
 import { calc, fmt } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
+import { paginate } from './pages.js';
 import { brandOf, brandFaces } from './brand.js';
 
 const $ = (s) => document.querySelector(s);
@@ -22,6 +23,7 @@ function render() {
   if (picture) return;
   const c = calc(doc);
   docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz) : renderSlip(doc, c, biz);
+  if (doc.layout === 'a4') paginate(docEl); // a long list tightens, then goes onto more pages
   fit();
 }
 
@@ -45,9 +47,10 @@ function serverDownload(format) {
 function fit() {
   if (picture) return;
   const inner = docEl.firstElementChild; if (!inner) return;
+  if (docEl.dataset.pgPending && inner.offsetHeight) { render(); return; } // drawn while hidden
   const s = Math.min(1, Math.max(200, stage.clientWidth - 32) / inner.offsetWidth);
   scaler.style.transform = `scale(${s})`;
-  stage.style.height = (inner.offsetHeight * s + 32) + 'px';
+  stage.style.height = (docEl.offsetHeight * s + 32) + 'px'; // every page
 }
 new ResizeObserver(fit).observe(stage);
 
@@ -57,6 +60,7 @@ const fontsReady = () => ensureFonts(brandFaces(brandOf(biz)));
 async function downloadPdf() {
   if (picture) return serverDownload('pdf');
   await fontsReady();
+  render(); // pages measured with the fonts in place
   const inner = docEl.firstElementChild;
   $('#page-size').textContent = doc.layout === 'a4'
     ? '@page { size: A4; margin: 0; }'
@@ -71,7 +75,8 @@ async function downloadPng() {
   status('Preparing image…');
   try {
     await fontsReady();
-    const node = docEl.firstElementChild;
+    render(); // pages measured with the fonts in place
+    const node = docEl.classList.contains('pg-many') ? docEl : docEl.firstElementChild; // every page
     const opts = { pixelRatio: 2, cacheBust: true, width: node.offsetWidth, height: node.offsetHeight, style: { transform: 'none' } };
     try { opts.fontEmbedCSS = await getFontEmbedCSS(node); } catch { /* falls back to automatic embedding */ }
     await toPng(node, opts); // warm-up pass so text is never missing from the first render

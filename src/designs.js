@@ -107,7 +107,7 @@ function block(d, c, biz) {
   const acc2 = secondColor(b.colors.brand);
   const dark = contrast(b.colors.brand, '#1B1714') < 2;
   const card = dark ? '#EADDC3' : b.colors.brand, cardOn = dark ? INK : b.colors.on;
-  const rows = p.lines.map((l) => `<tr><td>${l.desc || '&nbsp;'}</td><td>${l.rate}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td>${l.desc || '&nbsp;'}</td><td>${l.rate}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
   const tagline = p.forLine || [p.owner, p.role].filter(Boolean).join(' · ') || p.name;
   return `<div class="doc dz dz-block" style="${docStyle(b)};--acc2:${acc2};--card:${card};--card-on:${cardOn}">
     <header class="bk-top">
@@ -166,7 +166,7 @@ function midnight(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const acc = onDark(b.colors.brand);
   const accOn = contrast(acc, INK) >= 4.5 ? INK : '#FFFFFF';
-  const rows = p.lines.map((l) => `<tr><td class="mn-q">${l.qty}</td><td class="mn-d">${l.desc || '&nbsp;'}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td class="mn-q">${l.qty}</td><td class="mn-d">${l.desc || '&nbsp;'}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-midnight" style="${docStyle(b)};--acc:${acc};--acc-on:${accOn}">
     ${contours(794, 420, 9, 'rgba(255,255,255,.16)', acc, 3).replace('class="mn-lines"', 'class="mn-lines mn-lines-a"')}
     ${contours(520, 520, 8, 'rgba(255,255,255,.12)', acc, 11).replace('class="mn-lines"', 'class="mn-lines mn-lines-b"')}
@@ -213,7 +213,7 @@ function till(d, c, biz) {
   const big = b.colors.on;
   const rows = p.lines.map((l) => leader(`${l.q !== 1 && l.qty !== '' ? l.qty + ' × ' : ''}${up(l.desc || '&nbsp;')}`, l.amount)).join('');
   const curl = p.isInv ? 'Payment<br>due' : p.st.stamp === 'PAID' ? 'Paid in<br>full!' : 'Thank<br>you!';
-  return `<div class="doc dz dz-till" style="${docStyle(b)};--big:${big}">
+  return `<div data-row class="doc dz dz-till" style="${docStyle(b)};--big:${big}">
     <div class="tl-mast" aria-hidden="true">${p.title}</div>
     <div class="tl-date">${up(p.date)} · ${up(p.name)}</div>
     <div class="tl-roll">
@@ -259,7 +259,7 @@ function till(d, c, biz) {
 function ticket(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const red = b.colors.stamp;
-  const stops = p.lines.map((l, i) => `<li><span class="tk-day">${String(i + 1).padStart(2, '0')}</span><span class="tk-stop">${l.desc || '&nbsp;'}${l.q !== 1 && l.qty !== '' ? `<small>${l.qty} × ${l.rate}</small>` : ''}</span><span class="tk-amt">${l.amount}</span></li>`).join('');
+  const stops = p.lines.map((l, i) => `<li data-row><span class="tk-day">${String(i + 1).padStart(2, '0')}</span><span class="tk-stop">${l.desc || '&nbsp;'}${l.q !== 1 && l.qty !== '' ? `<small>${l.qty} × ${l.rate}</small>` : ''}</span><span class="tk-amt">${l.amount}</span></li>`).join('');
   return `<div class="doc dz dz-ticket" style="${docStyle(b)};--red:${red}">
     <div class="tk-bg" aria-hidden="true">
       <span class="tk-scrap tk-s1">collect<br>good<br>times</span>
@@ -301,7 +301,7 @@ function ticket(d, c, biz) {
 function inkEngraving(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const ink = b.colors.burnt;
-  const items = p.lines.map((l) => `<li><div class="eg-row"><span class="eg-item">${up(l.desc || '&nbsp;')}</span><span class="eg-price">${l.amount}</span></div>${l.qty !== '' ? `<div class="eg-detail">${l.qty} × ${l.rate}</div>` : ''}</li>`).join('');
+  const items = p.lines.map((l) => `<li data-row><div class="eg-row"><span class="eg-item">${up(l.desc || '&nbsp;')}</span><span class="eg-price">${l.amount}</span></div>${l.qty !== '' ? `<div class="eg-detail">${l.qty} × ${l.rate}</div>` : ''}</li>`).join('');
   return `<div class="doc dz dz-ink" style="${docStyle(b)};--ink2:${ink}">
     <div class="eg-art">${engraving({ width: 470, height: 918, uid: hashColor(ink) })}</div>
     <div class="eg-title" aria-hidden="true"><span>${p.title}</span></div>
@@ -331,7 +331,7 @@ function riso(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const blue = b.colors.burnt;
   const red = b.colors.stamp; // the second ink is the brand's own, dark enough to read on paper
-  const items = p.lines.map((l) => `<div class="rs-item"><div><div>${l.desc || '&nbsp;'}</div><div class="rs-x">x${l.qty === '' ? '' : l.qty}${l.q !== 1 ? ' @ ' + l.rate : ''}</div></div><b>${l.amount}</b></div>`).join('');
+  const items = p.lines.map((l) => `<div data-row class="rs-item"><div><div>${l.desc || '&nbsp;'}</div><div class="rs-x">x${l.qty === '' ? '' : l.qty}${l.q !== 1 ? ' @ ' + l.rate : ''}</div></div><b>${l.amount}</b></div>`).join('');
   // The big words: what the invoice is for, or what the receipt says.
   const words = (p.isInv && p.forLine ? p.forLine : p.headline.join(' ')).split(/\s+/);
   const first = up(words[0]), rest = up(words.slice(1).join(' '));
@@ -367,7 +367,7 @@ function riso(d, c, biz) {
 // =====================================================================
 function swiss(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
-  const rows = p.lines.map((l) => `<tr><td class="sw-n">${String(l.n).padStart(2, '0')}</td><td class="sw-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td class="sw-n">${String(l.n).padStart(2, '0')}</td><td class="sw-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   const word = p.isInv ? 'invoice.' : 'receipt.';
   return `<div class="doc dz dz-swiss${p.lines.length + p.sums.length > 6 ? ' sw-compact' : ''}" style="${docStyle(b)}">
     <div class="sw-dot" aria-hidden="true"><span>${p.st.word.toLowerCase().replace(/^./, (x) => x.toUpperCase())}</span></div>
@@ -409,7 +409,7 @@ function ledger(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const ink = b.colors.burnt;
   const blanks = Math.max(0, 10 - p.lines.length - p.sums.length - p.after.length);
-  const rows = p.lines.map((l) => `<tr><td class="lg-q lg-hand">${l.qty}</td><td class="lg-hand">${l.desc || '&nbsp;'}</td><td class="lg-hand">${l.rate}</td><td class="lg-hand">${l.amount}</td></tr>`).join('')
+  const rows = p.lines.map((l) => `<tr data-row><td class="lg-q lg-hand">${l.qty}</td><td class="lg-hand">${l.desc || '&nbsp;'}</td><td class="lg-hand">${l.rate}</td><td class="lg-hand">${l.amount}</td></tr>`).join('')
     + '<tr class="lg-blank"><td></td><td></td><td></td><td></td></tr>'.repeat(blanks);
   const sum = (k, v, cls = '') => `<tr class="lg-sum ${cls}"><td></td><td class="lg-print">${k}</td><td></td><td class="lg-hand">${v}</td></tr>`;
   const form = p.isInv
@@ -450,7 +450,7 @@ function ledger(d, c, biz) {
 function bento(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const tint = mix(b.colors.brand, '#FFFFFF', 0.84);
-  const items = p.lines.map((l) => `<div class="bn-item"><span class="bn-n">${l.n}</span><span class="bn-desc">${l.desc || '&nbsp;'}<small>${l.qty !== '' ? `${l.qty} × ${l.rate}` : ''}</small></span><b>${l.amount}</b></div>`).join('');
+  const items = p.lines.map((l) => `<div data-row class="bn-item"><span class="bn-n">${l.n}</span><span class="bn-desc">${l.desc || '&nbsp;'}<small>${l.qty !== '' ? `${l.qty} × ${l.rate}` : ''}</small></span><b>${l.amount}</b></div>`).join('');
   return `<div class="doc dz dz-bento${p.lines.length + p.sums.length > 6 ? ' bn-compact' : ''}" style="${docStyle(b)};--tint:${tint}">
     <div class="bn-grid">
       <section class="bn-t bn-hero">
@@ -489,7 +489,7 @@ function terminal(d, c, biz) {
   const ok = p.isInv ? '#F5C451' : '#5BE38C';
   const slug = (p.rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'shop').slice(0, 24);
   const kv = (k, v) => `<div class="tm-kv"><span class="tm-key">${k.padEnd(9, ' ').replace(/ /g, '&nbsp;')}</span><span class="tm-dim">:</span> <span>${v}</span></div>`;
-  const rows = p.lines.map((l) => `<div class="tm-row"><span class="tm-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? ` <span class="tm-dim">× ${l.qty} @ ${l.rate}</span>` : ''}</span><span>${l.amount}</span></div>`).join('');
+  const rows = p.lines.map((l) => `<div data-row class="tm-row"><span class="tm-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? ` <span class="tm-dim">× ${l.qty} @ ${l.rate}</span>` : ''}</span><span>${l.amount}</span></div>`).join('');
   // A very dark brand would vanish behind the window: put the window on light paper instead.
   const bg = contrast(b.colors.brand, '#0C0F0D') < 2.2 ? '#E4DFD4' : b.colors.brand;
   return `<div class="doc dz dz-terminal" style="${docStyle(b)};--acc:${acc};--ok:${ok};--tm-bg:${bg}">
@@ -532,7 +532,7 @@ function terminal(d, c, biz) {
 function kraft(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const ink = b.colors.burnt;
-  const items = p.lines.map((l) => `<li><span class="kf-box">✓</span><span class="kf-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? ` <small>× ${l.qty}</small>` : ''}</span><span class="kf-dots"></span><b>${l.amount}</b></li>`).join('');
+  const items = p.lines.map((l) => `<li data-row><span class="kf-box">✓</span><span class="kf-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? ` <small>× ${l.qty}</small>` : ''}</span><span class="kf-dots"></span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-kraft" style="${docStyle(b)};--ink2:${ink}">
     <svg class="kf-string" aria-hidden="true" width="300" height="190" viewBox="0 0 300 190"><path d="M150 186 C120 120 40 110 10 0 M150 186 C175 120 250 100 296 0" fill="none" stroke="#E9DCC0" stroke-width="5" stroke-linecap="round"/><path d="M150 186 C120 120 40 110 10 0 M150 186 C175 120 250 100 296 0" fill="none" stroke="#B49A6E" stroke-width="1.4" stroke-dasharray="3 5"/></svg>
     <div class="kf-tag">
@@ -574,7 +574,7 @@ function airmail(d, c, biz) {
   // Stripes in the brand colour and its deep shade.
   const second = b.colors.burnt;
   const first = p.client ? p.client.split(' ')[0] : 'there';
-  const items = p.lines.map((l) => `<div class="am-item"><span>${l.qty !== '' && l.q !== 1 ? l.qty + ' × ' : ''}${l.desc || '&nbsp;'}</span><span class="am-dots"></span><span>${l.amount}</span></div>`).join('');
+  const items = p.lines.map((l) => `<div data-row class="am-item"><span>${l.qty !== '' && l.q !== 1 ? l.qty + ' × ' : ''}${l.desc || '&nbsp;'}</span><span class="am-dots"></span><span>${l.amount}</span></div>`).join('');
   const intro = p.isInv
     ? `Here is my invoice${p.forLine ? ` for <b>${p.forLine}</b>` : ''}. The total is <b>${p.total}</b>, due <b>${p.due || 'on receipt'}</b>. It covers:`
     : `Thank you for your payment of <b>${p.total}</b>${p.forLine ? ` for <b>${p.forLine}</b>` : ''}, received ${p.date}. It covers:`;
@@ -627,7 +627,7 @@ function printer(d, c, biz) {
   const opt = (label, on) => `<span class="pr-opt${on ? ' on' : ''}"><span class="pr-box">${on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l6 7L22 2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>${label}</span>`;
   const cash = /cash/.test(m), card = /card|pos/.test(m), transfer = /transfer|bank/.test(m);
   const other = !cash && !card && !transfer && m ? up(esc(d.method)) : 'TRANSFER';
-  const rows = p.lines.map((l) => `<div class="pr-row"><span>${up(l.desc || '&nbsp;')}</span><span>${l.qty}</span><span>${l.amount}</span></div>`).join('');
+  const rows = p.lines.map((l) => `<div data-row class="pr-row"><span>${up(l.desc || '&nbsp;')}</span><span>${l.qty}</span><span>${l.amount}</span></div>`).join('');
   const closing = p.terms && p.terms.length <= 70 ? up(p.terms) : 'THANK YOU!';
   const tags = [`NO. ${p.number}`, up(p.date), p.client ? up(p.isInv ? 'FOR ' : 'FROM ') + up(p.client) : '', p.isInv ? `DUE ${up(p.due || 'ON RECEIPT')}` : p.st.word, p.phone ? 'TEL ' + p.phone : '', up(p.name)]
     .filter(Boolean).slice(0, 6);
@@ -671,7 +671,7 @@ function giftbox(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const rib = b.colors.brand, ribDark = mix(b.colors.brand, '#000000', 0.25);
   const wrap = mix(b.colors.brand, '#FFFFFF', 0.82), dots = mix(b.colors.brand, '#FFFFFF', 0.55);
-  const items = p.lines.map((l) => `<li><span class="gb-gift" aria-hidden="true">✦</span><span class="gb-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? `<small>${l.qty} × ${l.rate}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const items = p.lines.map((l) => `<li data-row><span class="gb-gift" aria-hidden="true">✦</span><span class="gb-desc">${l.desc || '&nbsp;'}${l.qty !== '' && l.q !== 1 ? `<small>${l.qty} × ${l.rate}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-giftbox" style="${docStyle(b)};--rib:${rib};--rib-on:${b.colors.on};--wrap:${wrap};--dots:${dots}">
     <div class="gb-card">
       <div class="gb-ribbon" aria-hidden="true"></div>
@@ -713,7 +713,7 @@ function newspaper(d, c, biz) {
     ? `${up(p.name)} DESK — An invoice for <b>${p.total}</b> (${p.words.toLowerCase()}) was issued on ${p.date} to ${p.client || 'the client'}${p.forLine ? `, covering ${p.forLine}` : ''}. Payment is expected ${dated ? 'by ' + p.due : 'on receipt'}, by bank transfer, with the invoice number as the transfer note.`
     : `${up(p.name)} DESK — ${p.client || 'The client'} paid <b>${p.total}</b> (${p.words.toLowerCase()}) on ${p.date}${p.forLine ? `, for ${p.forLine}` : ''}, by ${esc(d.method || 'payment').toLowerCase()}.${p.c.balance ? ` A balance of ${fmt(p.c.balance, p.cur)} remains.` : ' The account is settled in full.'}`;
   const first = lead.slice(0, 1), rest = lead.slice(1);
-  const rows = p.lines.map((l) => `<tr><td>${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td>${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-newspaper" style="${docStyle(b)}">
     <div class="np-top"><span>${p.title} edition</span><span>No. ${p.number}</span><span>${p.date}</span></div>
     <div class="np-mast">${b.logo ? `<div class="np-logo">${logoHtml(b, 54, { maxWidth: 260 })}</div>` : ''}<div class="np-name">${p.name}</div></div>
@@ -745,7 +745,7 @@ function blueprint(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
   const bg = '#0E2350'; // always a true navy, like blueprint paper; the brand shows in the accents
   const acc = onDark(b.colors.brand, bg);
-  const rows = p.lines.map((l) => `<tr><td>${String(l.n).padStart(2, '0')}</td><td class="bp-d">${up(l.desc || '&nbsp;')}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td>${String(l.n).padStart(2, '0')}</td><td class="bp-d">${up(l.desc || '&nbsp;')}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   const house = `<svg class="bp-draw" viewBox="0 0 260 200" width="260" height="200" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="1.6">
     <path d="M30 170 L30 90 L130 30 L230 90 L230 170 Z"/><path d="M30 90 L230 90" stroke-dasharray="5 4" opacity=".6"/>
     <rect x="58" y="112" width="44" height="58"/><rect x="150" y="108" width="52" height="34"/><path d="M176 108 V142 M150 125 H202" opacity=".7"/>
@@ -773,7 +773,7 @@ function blueprint(d, c, biz) {
         <table class="bp-title">
           <tr><td colspan="2" class="bp-tname">${b.logo ? logoHtml(b, 34, { chip: true, maxWidth: 180 }) : up(p.name)}</td></tr>
           <tr><td><span>Drawn by</span>${up(p.owner || p.name)}</td><td><span>Date</span>${up(p.date)}</td></tr>
-          <tr><td><span>Doc no.</span>${p.number}</td><td><span>Sheet</span>1 OF 1</td></tr>
+          <tr><td><span>Doc no.</span>${p.number}</td><td><span>Sheet</span><i data-sheet>1 OF 1</i></td></tr>
           <tr><td colspan="2"><span>Approved</span><b class="bp-hand">${p.owner || p.name}</b></td></tr>
         </table>
       </div>

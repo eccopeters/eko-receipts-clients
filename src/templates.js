@@ -118,7 +118,7 @@ function a4Html(d, c, biz) {
   const { b, x } = lookOf(d, biz);
   const cur = d.currency, st = statusFor(d, c), isInv = d.type === 'invoice';
   const title = isInv ? 'Invoice' : 'Receipt';
-  const rows = c.lines.map((l, i) => `<tr>
+  const rows = c.lines.map((l, i) => `<tr data-row>
       <td class="c-n">${i + 1}</td>
       <td class="c-desc">${esc(l.desc) || '&nbsp;'}</td>
       <td class="c-qty">${esc(l.qty === '' ? '' : num(l.qty))}</td>

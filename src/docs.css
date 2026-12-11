@@ -267,3 +267,23 @@
 .slip.tpl-xmas-sale .xmas-holly { left: auto; right: 180px; transform: rotate(10deg); }
 .a4 .xmas-ribbon { top: 180px; left: 48px; padding: 10px 22px; font-size: 14px; border-radius: 8px; transform: rotate(-5deg); }
 .a4.tpl-xmas-sale .xmas-holly { left: 236px; }
+
+/* ---------- Long A4 documents (pages.js) ---------- */
+/* A little too long: tighter item rows keep it on one page. */
+.doc.pg-tight-1 tr[data-row] > td, .doc.pg-tight-1 li[data-row], .doc.pg-tight-1 div[data-row] { padding-top: 6px !important; padding-bottom: 6px !important; }
+.doc.pg-tight-2 tr[data-row] > td, .doc.pg-tight-2 li[data-row], .doc.pg-tight-2 div[data-row] { padding-top: 3px !important; padding-bottom: 3px !important; }
+.doc.pg-tight-2 [data-row] { font-size: 92%; }
+.doc.pg-tight-2 [data-row] small { margin-top: 0 !important; }
+/* Split onto pages: each page is exactly one A4 sheet. */
+.doc.pg { height: 1123px; min-height: 1123px; overflow: hidden; }
+.doc .pg-hide { display: none !important; }
+.doc .pg-cont { position: relative; padding: 10px 0; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-align: right; opacity: .72; }
+.doc .pg-cont.pg-from { padding: 0 0 8px; text-align: left; }
+.doc.pg-tight-1 .bp-title i, .doc .bp-title i { font-style: normal; }
+/* On screen, a gap between pages; on paper, one page per sheet. */
+#doc.pg-many { display: flex; flex-direction: column; gap: 28px; }
+@media print {
+  #doc.pg-many { display: block; }
+  #doc.pg-many > .doc.pg { break-after: page; }
+  #doc.pg-many > .doc.pg:last-child { break-after: auto; }
+}
