@@ -47,7 +47,7 @@ function laundry(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const sky = mix(brand, '#DDEEFB', 0.97), tint = mix(brand, '#5FA8E0', 0.75);
   const clothes = [brand, mix(brand, '#FFFFFF', 0.5), '#F4F7FA', mix(brand, '#000000', 0.2), mix(brand, '#7FB8E6', 0.55)];
-  const items = p.lines.map((l) => `<li>${hanger(30, mix(brand, '#FFFFFF', 0.35))}<span class="ld-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const items = p.lines.map((l) => `<li data-row>${hanger(30, mix(brand, '#FFFFFF', 0.35))}<span class="ld-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-laundry" style="${docStyle(b)};--sky:${sky};--ink:${inkOf(b)}">
     <svg class="ld-bubbles" width="760" height="1400" viewBox="0 0 760 1400" aria-hidden="true">${bubbleField(760, 1400, 26, tint, 11)}</svg>
     ${clothesline(760, clothes)}
@@ -85,7 +85,7 @@ function laundry(d, c, biz) {
 function sparkleClean(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand, on = b.colors.on;
   const tint = mix(brand, '#FFFFFF', 0.35);
-  const rows = p.lines.map((l) => `<tr><td>${String(l.n).padStart(2, '0')}</td><td class="sp-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td>${String(l.n).padStart(2, '0')}</td><td class="sp-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   // Foam along the bottom of the wave: bubbles of a few sizes.
   const foam = [[40, 34], [92, 22], [150, 40], [212, 26], [270, 36], [330, 20], [396, 34], [462, 24], [520, 38], [586, 22], [646, 34], [710, 26], [760, 38]]
     .map(([x, s], i) => `<span style="left:${x - s / 2}px;top:${(i % 3) * 8 - s / 2}px">${bubble(s, tint)}</span>`).join('');
@@ -125,7 +125,7 @@ function sparkleClean(d, c, biz) {
 // =====================================================================
 function kitchen(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="kt-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? ` <small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="kt-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? ` <small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-kitchen" style="${docStyle(b)};--ink:${inkOf(b)};--check:${mix(brand, '#FFFFFF', 0.25)}">
     <div class="kt-gingham" aria-hidden="true"></div>
     <header class="kt-top">
@@ -167,7 +167,7 @@ function takeaway(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const snacks = [burger(64), drink(58, brand), suya(62), puffpuff(58), samosa(56), chili(46), drumstick(56), burger(54), drink(52, brand), puffpuff(50)];
   const around = snacks.map((s, i) => `<span class="ta-snack ta-s${i}">${s}</span>`).join('');
-  const rows = p.lines.map((l) => `<li><b class="ta-q">${l.qty === '' ? '' : l.qty + '×'}</b><span class="ta-desc">${l.desc || '&nbsp;'}</span><span class="ta-amt">${l.amount}</span></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><b class="ta-q">${l.qty === '' ? '' : l.qty + '×'}</b><span class="ta-desc">${l.desc || '&nbsp;'}</span><span class="ta-amt">${l.amount}</span></li>`).join('');
   return `<div class="doc dz dz-takeaway" style="${docStyle(b)};--ink:${inkOf(b)};--bg:${mix(brand, '#FFFFFF', 0.8)}">
     ${around}
     <div class="ta-bag">
@@ -197,7 +197,7 @@ function takeaway(d, c, biz) {
 function bakery(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const treats = [croissant(96), cupcake(90, brand), cakeSlice(92, brand), donut(84, brand), loaf(96)].map((s) => `<span>${s}</span>`).join('');
-  const rows = p.lines.map((l) => `<li><span class="bk2-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="bk2-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-bakery" style="${docStyle(b)};--ink:${inkOf(b)};--pastel:${pale(brand, 0.84)};--dot:${pale(brand, 0.65)}">
     <div class="bk2-card">
       <div class="bk2-treats">${treats}</div>
@@ -233,7 +233,7 @@ function market(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const produce = [tomato(70), pepper(66, '#D7261E'), onion(64), pineapple(96), banana(78), carrot(72), pepper(62, '#F2B21E'), watermelon(84), fish(86), leaf(62), tomato(58), pepper(60, '#4E9A3A')]
     .map((s) => `<span>${s}</span>`).join('');
-  const rows = p.lines.map((l) => `<li><span class="mk-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="mk-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
   const stripe = contrast(brand, '#FFFFFF') < 1.25 ? mix(brand, '#000000', 0.25) : brand; // a white brand still shows stripes
   return `<div class="doc dz dz-market" style="${docStyle(b)};--ink:${inkOf(b)};--stripe:${stripe}">
     <div class="mk-awning" aria-hidden="true"></div>
@@ -268,7 +268,7 @@ function market(d, c, biz) {
 function salon(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const blush = mix(brand, '#FFF1EC', 0.9);
-  const rows = p.lines.map((l) => `<li><span class="sl-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="sl-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-salon" style="${docStyle(b)};--ink:${inkOf(b)};--blush:${blush};--soft:${pale(brand, 0.75)}">
     <svg class="sl-waves" width="794" height="1123" viewBox="0 0 794 1123" aria-hidden="true" fill="none" stroke="${pale(brand, 0.6)}" stroke-width="2.5">
       <path d="M-20 980 C120 900 200 1060 360 990 S600 900 820 1000"/><path d="M-20 1010 C120 930 200 1090 360 1020 S600 930 820 1030"/><path d="M-20 1040 C120 960 200 1120 360 1050 S600 960 820 1060"/>
@@ -309,7 +309,7 @@ function salon(d, c, biz) {
 // =====================================================================
 function barber(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="bb-desc">${up(l.desc || '&nbsp;')}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="bb-desc">${up(l.desc || '&nbsp;')}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-barber" style="${docStyle(b)};--ink:${inkOf(b)};--pole:${poleStripes(brand)}">
     <div class="bb-pole bb-l" aria-hidden="true"></div><div class="bb-pole bb-r" aria-hidden="true"></div>
     <div class="bb-card">
@@ -343,7 +343,7 @@ function barber(d, c, biz) {
 // =====================================================================
 function glow(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="gw-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="gw-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-glow" style="${docStyle(b)};--ink:${inkOf(b)};--g1:${pale(brand, 0.55)};--g2:${mix(brand, '#FFE7D6', 0.85)};--soft:${pale(brand, 0.85)}">
     <div class="gw-spark" aria-hidden="true">${sparkle(30, '#FFFFFF')}${sparkle(18, '#FFFFFF')}${sparkle(24, '#FFFFFF')}${sparkle(16, '#FFFFFF')}</div>
     <div class="gw-arch">
@@ -378,7 +378,7 @@ function glow(d, c, biz) {
 function tailor(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const tape = contrast(brand, '#1E1A16') >= 4.5 ? brand : '#F2C94C'; // the numbers must read on the tape
-  const rows = p.lines.map((l) => `<tr><td class="tl2-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td class="tl2-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-tailor" style="${docStyle(b)};--ink:${inkOf(b)}">
     <div class="tl2-tape">${tapeMeasure(794, tape)}</div>
     <svg class="tl2-piece" width="300" height="360" viewBox="0 0 300 360" aria-hidden="true" fill="none" stroke="${pale(brand, 0.45)}" stroke-width="2.5" stroke-dasharray="10 6">
@@ -420,7 +420,7 @@ function tailor(d, c, biz) {
 // =====================================================================
 function ankara(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="ak-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="ak-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-ankara" style="${docStyle(b)};--ink:${inkOf(b)};--ak-print:${ankaraPrint(brand)}">
     <div class="ak-hook">${hangerHook(220, '#2A2326')}</div>
     <div class="ak-string" aria-hidden="true"></div>
@@ -457,7 +457,7 @@ function ankara(d, c, biz) {
 function atelier(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand, on = b.colors.on;
   const line = on === '#FFFFFF' || contrast(on, '#000000') > 10 ? '#FFFFFF' : '#1E1A16';
-  const rows = p.lines.map((l, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td class="at-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l, i) => `<tr data-row><td>${String(i + 1).padStart(2, '0')}</td><td class="at-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-atelier" style="${docStyle(b)};--ink:${inkOf(b)}">
     <aside class="at-panel">
       <div class="at-mark">${b.logo ? logoHtml(b, 40, { chip: true, maxWidth: 170 }) : `<div class="at-pname">${p.name}</div>`}</div>
@@ -501,7 +501,7 @@ function atelier(d, c, biz) {
 function garage(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const stripe = contrast(brand, '#1B1D21') >= 3 ? brand : '#F2C94C'; // stripes must show on black
-  const rows = p.lines.map((l) => `<tr><td class="gr-chk"><i></i></td><td class="gr-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td class="gr-chk"><i></i></td><td class="gr-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-garage" style="${docStyle(b)};--ink:${inkOf(b)};--hz:${hazard(stripe)}">
     <div class="gr-hz" aria-hidden="true"></div>
     <header class="gr-plate">
@@ -542,7 +542,7 @@ function garage(d, c, biz) {
 // =====================================================================
 function toolbox(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="tbx-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="tbx-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-toolbox" style="${docStyle(b)};--ink:${inkOf(b)};--board:${pegboard()}">
     <div class="tbx-rack" aria-hidden="true">
       <span class="tbx-t1">${hammer(120, brand)}</span>
@@ -584,7 +584,7 @@ function toolbox(d, c, biz) {
 // =====================================================================
 function pitstop(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="ps-desc">${up(l.desc || '&nbsp;')}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="ps-desc">${up(l.desc || '&nbsp;')}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-pitstop" style="${docStyle(b)};--ink:${inkOf(b)};--chq:${chequer(11)}">
     <div class="ps-road" aria-hidden="true"></div>
     <div class="ps-card">
@@ -624,7 +624,7 @@ function pitstop(d, c, biz) {
 function filmstrip(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const frames = ['hills', 'portrait', 'sea', 'city', 'portrait'].map((k, i) => `<div class="fs-frame">${photo(132, 92, brand, k)}<span>${i + 12}${i % 2 ? 'A' : ''}</span></div>`).join('');
-  const rows = p.lines.map((l) => `<tr><td class="fs-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td class="fs-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-filmstrip" style="${docStyle(b)};--ink:${inkOf(b)}">
     <div class="fs-strip" aria-hidden="true"><div class="fs-frames">${frames}</div></div>
     <header class="fs-top">
@@ -661,7 +661,7 @@ function filmstrip(d, c, biz) {
 // =====================================================================
 function snapshot(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="sn-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="sn-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-snapshot" style="${docStyle(b)};--ink:${inkOf(b)};--desk:${mix(brand, '#EFE6D8', 0.82)}">
     <div class="sn-scatter" aria-hidden="true">
       <div class="sn-mini sn-m1">${photo(110, 96, brand, 'sea')}</div>
@@ -703,7 +703,7 @@ function snapshot(d, c, biz) {
 // =====================================================================
 function viewfinder(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td class="vf-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l, i) => `<tr data-row><td>${String(i + 1).padStart(2, '0')}</td><td class="vf-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   const ticks = ['−2', '', '', '−1', '', '', '0', '', '', '+1', '', '', '+2'].map((t) => `<i${t === '0' ? ' class="vf-zero"' : ''}>${t ? `<em>${t}</em>` : ''}</i>`).join('');
   return `<div class="doc dz dz-viewfinder" style="${docStyle(b)};--ink:${inkOf(b)}">
     <div class="vf-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -746,7 +746,7 @@ function viewfinder(d, c, biz) {
 function confetti(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const cols = [brand, ...FESTIVE];
-  const rows = p.lines.map((l, i) => `<li><i style="background:${cols[i % cols.length]}"></i><span class="cf-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l, i) => `<li data-row><i style="background:${cols[i % cols.length]}"></i><span class="cf-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-confetti" style="${docStyle(b)};--ink:${inkOf(b)};--soft:${pale(brand, 0.9)}">
     <div class="cf-rain" aria-hidden="true">${confettiField(794, 300, cols, 90, 11)}</div>
     <div class="cf-balloons" aria-hidden="true">${balloonBunch(250, [brand, FESTIVE[0], FESTIVE[1], FESTIVE[2]])}</div>
@@ -783,7 +783,7 @@ function confetti(d, c, biz) {
 function invitation(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const letter = esc((p.rawName.trim()[0] || 'E').toUpperCase());
-  const rows = p.lines.map((l) => `<li><span class="iv-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="iv-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-invitation" style="${docStyle(b)};--ink:${inkOf(b)};--env:${mix(brand, '#1C1418', 0.45)};--env2:${mix(brand, '#1C1418', 0.6)}">
     <div class="iv-flap" aria-hidden="true"></div>
     <div class="iv-card">
@@ -821,7 +821,7 @@ function invitation(d, c, biz) {
 // =====================================================================
 function marquee(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="mq-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="mq-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-marquee" style="${docStyle(b)};--ink:${inkOf(b)};--cur:${mix(brand, '#1A0A10', 0.25)};--cur2:${mix(brand, '#1A0A10', 0.55)}">
     <div class="mq-beams" aria-hidden="true"></div>
     <div class="mq-curtain mq-l" aria-hidden="true"></div><div class="mq-curtain mq-r" aria-hidden="true"></div>
@@ -862,7 +862,7 @@ function marquee(d, c, biz) {
 // =====================================================================
 function balloons(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<li><span class="bl-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  const rows = p.lines.map((l) => `<li data-row><span class="bl-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
   return `<div class="doc dz dz-balloons" style="${docStyle(b)};--ink:${inkOf(b)};--sky:${mix(brand, '#CDE7FF', 0.94)}">
     <div class="bl-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="bl-rain" aria-hidden="true">${confettiField(760, 900, [brand, ...FESTIVE], 50, 5)}</div>
@@ -902,7 +902,7 @@ function turntable(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
   const glow = contrast(brand, '#141518') >= 4.5 ? brand : mix(brand, '#FFFFFF', 0.5); // must read on the black deck
   const eq = [30, 52, 74, 46, 88, 64, 40, 70, 96, 58, 36, 80, 62, 44, 72, 54, 90, 48, 66, 38, 84, 56, 34, 60].map((h) => `<i style="height:${h}%"></i>`).join('');
-  const rows = p.lines.map((l, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td class="tt-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l, i) => `<tr data-row><td>${String(i + 1).padStart(2, '0')}</td><td class="tt-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-turntable" style="${docStyle(b)};--ink:${inkOf(b)};--glow:${glow}">
     <header class="tt-deck">
       <div class="tt-head">
@@ -940,7 +940,7 @@ function turntable(d, c, biz) {
 // =====================================================================
 function banquet(d, c, biz) {
   const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
-  const rows = p.lines.map((l) => `<tr><td class="bq-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  const rows = p.lines.map((l) => `<tr data-row><td class="bq-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   return `<div class="doc dz dz-banquet" style="${docStyle(b)};--ink:${inkOf(b)}">
     <div class="bq-swag" aria-hidden="true">${swag(794, brand, 5)}</div>
     <header class="bq-top">

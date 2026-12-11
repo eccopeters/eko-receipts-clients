@@ -8,6 +8,7 @@ import { ensureFonts } from './fonts.js';
 import { initStickerEditor } from './sticker-editor.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
+import { paginate } from './pages.js';
 import { paletteFromImage } from './logocolors.js';
 import { prepareLogo, loadPixels, findBackground, cutoutFrom } from './bgremove.js';
 import { INTERVALS } from './dashboard.js';
@@ -125,6 +126,7 @@ function renderPreview() {
   const opts = { watermark: marked() };
   document.body.classList.toggle('wm-lock', marked());
   docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
+  if (doc.layout === 'a4') paginate(docEl); // a long list tightens, then goes onto more pages
   if (stickerEd) stickerEd.decorate();
   fitPreview();
   renderTotals(c);
@@ -134,14 +136,17 @@ function renderPreview() {
 }
 function fitPreview() {
   const inner = docEl.firstElementChild; if (!inner) return;
+  if (docEl.dataset.pgPending && inner.offsetHeight) { renderPreview(); return; } // drawn while hidden
   const pad = 40;
   const avail = Math.max(200, stage.clientWidth - pad);
   const s = Math.min(1, avail / inner.offsetWidth);
   scaler.style.transform = `scale(${s})`;
   docEl.style.setProperty('--ui', String(1 / s)); // sticker handles stay the same size on screen
-  stage.style.height = (inner.offsetHeight * s + pad) + 'px';
+  stage.style.height = (docEl.offsetHeight * s + pad) + 'px'; // every page
 }
 new ResizeObserver(() => fitPreview()).observe(stage);
+// Brand fonts can arrive after the first draw and change where the pages break.
+document.fonts?.addEventListener?.('loadingdone', () => { if (docEl.classList.contains('pg-many') || docEl.querySelector('.pg-tight-1, .pg-tight-2')) renderPreview(); });
 
 function renderTotals(c) {
   const cur = doc.currency;
@@ -779,6 +784,7 @@ async function downloadPdf() {
   if (!plan) await refreshPlan();
   if (marked()) return serverDownload('pdf');
   if (!(await fontsReadyForExport())) return;
+  renderPreview(); // pages measured with the fonts in place
   const inner = docEl.firstElementChild;
   $('#page-size').textContent = doc.layout === 'a4'
     ? '@page { size: A4; margin: 0; }'
@@ -795,7 +801,8 @@ async function downloadPng() {
   status('Preparing image…');
   try {
     if (!(await fontsReadyForExport())) { status(''); return; }
-    const node = docEl.firstElementChild;
+    renderPreview(); // pages measured with the fonts in place
+    const node = docEl.classList.contains('pg-many') ? docEl : docEl.firstElementChild; // every page
     const opts = { pixelRatio: 2, cacheBust: true, width: node.offsetWidth, height: node.offsetHeight, style: { transform: 'none' } };
     try { opts.fontEmbedCSS = await getFontEmbedCSS(node); } catch { /* falls back to automatic embedding */ }
     await toPng(node, opts); // warm-up pass so text is never missing from the first render
