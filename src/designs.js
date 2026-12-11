@@ -782,3 +782,6 @@ function blueprint(d, c, biz) {
 }
 
 export const DESIGNS = { block, midnight, till, ticket, 'ink-engraving': inkEngraving, riso, swiss, ledger, bento, terminal, kraft, airmail, printer, giftbox, newspaper, blueprint };
+
+// Shared with the trade designs (trades.js).
+export { parts, sumsHtml, noteHtml, up };

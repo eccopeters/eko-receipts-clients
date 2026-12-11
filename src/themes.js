@@ -21,6 +21,13 @@ export const THEMES = [
   { id: 'giftbox', name: 'Gift box', design: true, layout: 'slip', blurb: 'Wrapping paper, a satin ribbon and a bow' },
   { id: 'newspaper', name: 'Newspaper', design: true, layout: 'a4', blurb: 'A front page: your payment is the headline' },
   { id: 'blueprint', name: 'Blueprint', design: true, layout: 'a4', blurb: 'White lines on a blue grid, with a title block' },
+  // Made for a kind of business (trades.js).
+  { id: 'laundry', name: 'Laundry day', design: true, layout: 'slip', trade: true, blurb: 'A laundry ticket under a washing line, with soap bubbles' },
+  { id: 'sparkle', name: 'Sparkle clean', design: true, layout: 'a4', trade: true, blurb: 'A wave of suds and sparkles, for cleaners and car washes' },
+  { id: 'kitchen', name: 'Kitchen', design: true, layout: 'a4', trade: true, blurb: 'A pot of jollof and a plate of food, for restaurants and caterers' },
+  { id: 'takeaway', name: 'Takeaway', design: true, layout: 'slip', trade: true, blurb: 'A paper food bag with snacks all around, for food vendors' },
+  { id: 'bakery', name: 'Bakery', design: true, layout: 'slip', trade: true, blurb: 'A cake-box card with pastries, for bakers and cake makers' },
+  { id: 'market', name: 'Market stall', design: true, layout: 'a4', trade: true, blurb: 'A striped awning over fresh produce, for grocers and traders' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",

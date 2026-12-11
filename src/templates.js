@@ -3,7 +3,10 @@
 import { CURRENCIES, fmt, num, amountWords, niceDate, esc } from './calc.js';
 import { brandOf, docStyle, logoHtml, markHtml, initials } from './brand.js';
 import { themeOf, decorations } from './themes.js';
-import { DESIGNS, statusFor } from './designs.js';
+import { DESIGNS as BASE_DESIGNS, statusFor } from './designs.js';
+import { TRADE_DESIGNS } from './trades.js';
+
+const DESIGNS = { ...BASE_DESIGNS, ...TRADE_DESIGNS };
 import { stickersHtml } from './stickers.js';
 
 // A template may bring its own colour (holly red, sale green); the logo, fonts and name stay.
