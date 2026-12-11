@@ -32,6 +32,7 @@
     <div class="tb-doc"><span class="tb-title" id="tb-title"></span><span class="tb-save" id="save-state" role="status" aria-live="polite"></span></div>
     <div class="topbar-actions">
       <button type="button" class="plan-pill" data-action="open-plan" id="plan-pill" hidden></button>
+      <button type="button" class="btn tb tb-wa" data-action="whatsapp" title="Send on WhatsApp"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tb-label">WhatsApp</span></button>
       <button type="button" class="btn tb" data-action="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="tb-label">Share</span></button>
       <details class="menu dl-menu">
         <summary class="btn tb" aria-label="Download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="tb-label">Download</span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -269,6 +270,11 @@
           </div>
           <p class="hint" id="biz-hint">Saved on the server and used on every document.</p>
           <p class="hint">The number prefix starts every new number: ES gives ES-INV-2026-001. Numbers you've already used don't change.</p>
+        </fieldset>
+        <fieldset class="card business">
+          <legend>Online payment</legend>
+          <label>Your payment link<input name="b_payLink" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="e.g. flutterwave.com/pay/yourbusiness"></label>
+          <p class="hint">Your own Flutterwave, Paystack or bank payment page. Invoices you share get a <b>Pay now</b> button that opens it, and the link goes in your WhatsApp and email messages. The money goes straight to you; Eko never touches it.</p>
         </fieldset>
         </div>
 

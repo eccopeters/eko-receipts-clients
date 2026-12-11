@@ -150,6 +150,29 @@
       </div>
     </section>
 
+    <section class="block devs" id="developers">
+      <div class="wrap">
+        <div class="dev-card">
+          <div class="dev-copy">
+            <p class="eyebrow">Coming soon · For developers</p>
+            <h2>Make receipts from your own code</h2>
+            <p>We're thinking about an API: your shop, booking site or till sends us an order, and the branded receipt or invoice is made and sent for you. Tell us what you'd build and we'll let you know when it's ready.</p>
+<pre class="dev-code" aria-hidden="true">POST /v1/documents
+{ "type": "receipt", "clientName": "Chidi",
+  "items": [{ "desc": "Cake", "qty": 1, "rate": 25000 }],
+  "paidNow": 25000, "send": { "whatsapp": "0803…" } }</pre>
+          </div>
+          <form class="dev-form" id="waitlist-form" novalidate>
+            <label>Email<input name="email" type="email" autocomplete="email" required placeholder="you@yourbusiness.com"></label>
+            <label><span>Business or app <small>(optional)</small></span><input name="company" maxlength="120" autocomplete="organization"></label>
+            <label><span>What would you build? <small>(optional)</small></span><textarea name="useCase" rows="3" maxlength="500" placeholder="e.g. send a receipt when an online order is paid"></textarea></label>
+            <button class="cta primary" type="submit">Join the waitlist</button>
+            <p class="dev-msg" id="waitlist-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <section class="closer">
       <div class="wrap">
         <div class="card">

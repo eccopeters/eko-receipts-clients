@@ -26,7 +26,7 @@ const saveDraft = () => { try { localStorage.setItem(KEY_DRAFT, JSON.stringify(d
 
 // Filled in from the server once the signed-in business is known.
 const DEFAULT_BIZ = {
-  name: '', owner: '', title: '', phone: '', bank: '', acctName: '', acctNo: '', docPrefix: '',
+  name: '', owner: '', title: '', phone: '', bank: '', acctName: '', acctNo: '', docPrefix: '', payLink: '',
   brandColor: DEFAULT_COLOR, headingFont: 'montserrat', handFont: 'caveat', logoVersion: 0,
   logo: '', // data: URL of the logo, loaded separately (syncLogo)
 };
@@ -167,7 +167,7 @@ function renderTotals(c) {
 const form = $('#form');
 stickerEd = initStickerEditor({ panel: $('#stk-panel'), docEl, getDoc: () => doc, getBiz: () => biz, changed, status });
 const FIELDS = ['stampText', 'number', 'date', 'dueDate', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
-const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix'];
+const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix', 'payLink'];
 
 // ---------- brand ----------
 const BRAND_FIELDS = ['brandColor', 'headingFont', 'handFont'];
@@ -620,6 +620,7 @@ function queueBizSave() {
       biz = { ...biz, ...saved };
       syncLogo();
       if (document.activeElement !== form.elements.b_docPrefix) form.elements.b_docPrefix.value = saved.docPrefix;
+      if (document.activeElement !== form.elements.b_payLink) form.elements.b_payLink.value = saved.payLink || '';
       $('#biz-hint').textContent = 'Saved on the server and used on every document.';
       if (!keepBrandHint) $('#brand-hint').textContent = 'Saved. Used on every document.';
       keepBrandHint = false;
@@ -769,8 +770,13 @@ async function receiptFromInvoice() {
     const before = round2(earlier.reduce((s, x) => s + num(x.paidNow), 0));
     r.paidBefore = before ? String(before) : '';
   } catch (e) { status(e.message); }
+  // Paid in full is the usual case: fill in what's left, and they can change it for a part payment.
+  const left = round2(Math.max(0, calc(inv).total - num(r.paidBefore)));
+  if (left > 0) r.paidNow = String(left);
   doc = r; saveDraft(); fillForm(); fillNumber();
-  status(`Receipt started from ${inv.number}. Enter the amount paid.`);
+  status(left > 0
+    ? `Receipt for ${inv.number}, marked paid in full (${fmt(left, inv.currency)}). Change the amount if they paid part, then Save.`
+    : `Receipt started from ${inv.number}. Enter the amount paid.`);
   form.elements.paidNow.focus();
 }
 
@@ -861,6 +867,15 @@ function shareText() {
   const hi = doc.clientName ? `Hi ${doc.clientName}, here's` : "Here's";
   return `${hi} your ${kindOf(doc).toLowerCase()} ${doc.number} for ${amt}${biz.name ? ' from ' + biz.name : ''}:`;
 }
+// The whole message: the words, the link, and for an invoice the business's own payment page.
+function shareMessage(sep = ' ') {
+  const pay = doc.type === 'invoice' && biz.payLink ? `\n\nPay online: ${biz.payLink}` : '';
+  return `${shareText()}${sep}${share.url}${pay}`;
+}
+const waUrl = () => {
+  const who = clientFor(doc.clientName);
+  return `https://wa.me/${(who && waNumber(who.phone)) || ''}?text=${encodeURIComponent(shareMessage())}`;
+};
 // WhatsApp wants the number in international form without "+": 0803… becomes 234803….
 function waNumber(phone) {
   const digits = (phone || '').replace(/\D/g, '');
@@ -877,7 +892,6 @@ function renderShare(note = '') {
       <button type="button" class="btn primary" data-action="share-on">Make a new link</button>`;
     return;
   }
-  const text = shareText();
   const subject = reminder && reminder.id === doc.id
     ? `Reminder: invoice ${doc.number}${biz.name ? ' from ' + biz.name : ''}`
     : `${kindOf(doc)} ${doc.number}${biz.name ? ' from ' + biz.name : ''}`;
@@ -891,10 +905,12 @@ function renderShare(note = '') {
       <button type="button" class="btn primary" data-action="share-copy">Copy</button>
     </div>
     <div class="share-buttons">
-      <a class="btn" href="https://wa.me/${wa || ''}?text=${encodeURIComponent(text + ' ' + share.url)}" target="_blank" rel="noopener noreferrer">${wa ? `WhatsApp ${first}` : 'WhatsApp'}</a>
-      <a class="btn" href="mailto:${who && who.email ? encodeURIComponent(who.email).replace('%40', '@') : ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text + '\n\n' + share.url)}">${who && who.email ? `Email ${first}` : 'Email'}</a>
+      <a class="btn" href="${esc(waUrl())}" target="_blank" rel="noopener noreferrer">${wa ? `WhatsApp ${first}` : 'WhatsApp'}</a>
+      <a class="btn" href="mailto:${who && who.email ? encodeURIComponent(who.email).replace('%40', '@') : ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareMessage('\n\n'))}">${who && who.email ? `Email ${first}` : 'Email'}</a>
       ${navigator.share ? '<button type="button" class="btn" data-action="share-native">More…</button>' : ''}
     </div>
+    ${canSendFiles() ? `<button type="button" class="btn share-pdf" data-action="share-pdf">Send the PDF itself (WhatsApp and more)</button>` : ''}
+    ${doc.type === 'invoice' && !biz.payLink ? '<p class="hint">Add your payment link under Business, and invoices you share get a <b>Pay now</b> button.</p>' : ''}
     <button type="button" class="btn ghost danger" data-action="share-off">Turn off link</button>`;
 }
 async function openShare({ save = true, remind = null } = {}) {
@@ -925,8 +941,42 @@ async function shareOn(btn) {
   catch (e) { btn.disabled = false; renderShare(e.message); }
 }
 async function shareNative() {
-  try { await navigator.share({ title: `${kindOf(doc)} ${doc.number}`, text: shareText(), url: share.url }); }
+  try { await navigator.share({ title: `${kindOf(doc)} ${doc.number}`, text: shareMessage().replace(share.url, '').trim(), url: share.url }); }
   catch { /* cancelled */ }
+}
+
+// Phones can hand a file straight to WhatsApp through the share sheet.
+function canSendFiles() {
+  try { return !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); }
+  catch { return false; }
+}
+async function sharePdf(btn) {
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Preparing the PDF…';
+  try {
+    const res = await fetch(`/api/documents/${doc.id}/export/pdf`, { credentials: 'same-origin' });
+    if (!res.ok) {
+      let msg = `Server error (${res.status}).`;
+      try { msg = (await res.json()).error || msg; } catch { /* not JSON */ }
+      throw new Error(msg);
+    }
+    const file = new File([await res.blob()], fileBase() + '.pdf', { type: 'application/pdf' });
+    await navigator.share({ files: [file], text: shareMessage() });
+  } catch (e) {
+    if (e.name !== 'AbortError') renderShare("Couldn't send the PDF: " + e.message);
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+// The WhatsApp button in the top bar: save, make the link, open WhatsApp with the message ready.
+async function sendWhatsApp() {
+  if (stickerEd) stickerEd.deselect();
+  const win = window.open('', '_blank'); // opened during the tap, so it isn't blocked as a pop-up
+  const fail = (msg) => { if (win) win.close(); if (msg) status(msg); };
+  if (!(await saveDoc())) return fail();
+  try { share = await api.createShare(doc.id); } catch (e) { return fail(e.message); }
+  reminder = null;
+  const url = waUrl();
+  if (win) { win.opener = null; win.location.href = url; } else location.href = url;
+  status(`Opening WhatsApp with ${kindOf(doc).toLowerCase()} ${doc.number}…`);
 }
 
 // ---------- clients ----------
@@ -1272,6 +1322,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'share') openShare();
   else if (act === 'share-copy') copyShare();
   else if (act === 'share-native') shareNative();
+  else if (act === 'share-pdf') sharePdf(a);
+  else if (act === 'whatsapp') sendWhatsApp();
   else if (act === 'share-off') shareOff(a);
   else if (act === 'share-on') shareOn(a);
   else if (act === 'pdf') downloadPdf();

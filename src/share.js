@@ -108,6 +108,12 @@ async function start() {
   $('#share-from').textContent = `${kind} ${doc.number}${biz.name ? ' · ' + biz.name : ''} · ${fmt(amount, doc.currency)}`;
   $('#share-actions').hidden = false;
   $('#made-with').hidden = !data.madeWith;
+  // The business's own payment page, while something is still owed on the invoice.
+  if (doc.type === 'invoice' && biz.payLink && /^https:\/\//.test(biz.payLink) && data.outstanding > 0) {
+    $('#pay-due').textContent = fmt(data.outstanding, doc.currency);
+    $('#pay-now').href = biz.payLink;
+    $('#pay-bar').hidden = false;
+  }
   picture = !!data.watermark;
   if (picture) return showPicture();
   render();
