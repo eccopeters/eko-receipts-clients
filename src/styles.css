@@ -688,3 +688,11 @@ body.home .home-main { flex: 1; min-width: 0; }
   .tb-save { font-size: 0; gap: 0; }
   .tb-save::before { width: 9px; height: 9px; }
 }
+
+/* templates: each tile is this document drawn in that template */
+body.studio .tpl-picks { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+body.studio .tpl-pick .tp-sw { position: relative; overflow: hidden; }
+body.studio .tpl-pick .tp-sw.has-live { height: auto; aspect-ratio: 794 / 1123; background: #EEF0F3 !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+body.studio .tpl-pick .tp-live { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+body.studio .tpl-pick .tp-live > .doc { margin: 0 !important; box-shadow: none !important; }
+body.studio .tpl-pick .tp-live .stk-layer, body.studio .tpl-pick .tp-live .watermark { display: none; }

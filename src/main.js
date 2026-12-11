@@ -47,6 +47,7 @@ function setTab(tab, { focus = false } = {}) {
   document.querySelectorAll('.rail-btn[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
   try { localStorage.setItem(KEY_TAB, tab); } catch { /* private mode */ }
   const ed = document.querySelector('.editor'); if (ed) ed.scrollTop = 0;
+  if (tab === 'design') queueTemplateThumbs(0);
   if (focus) {
     const h = document.querySelector(`[data-panel="${tab}"] .panel-head h2`);
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
@@ -498,9 +499,37 @@ function renderTemplatePicks() {
   const caption = (t) => (t.season ? SEASONS[t.season].name : t.design ? (t.layout === 'a4' ? 'A4 page' : 'Slip') : '');
   $('#tpl-picks').innerHTML = list.map((t) => `<label class="tpl-pick${t.design ? ' is-design' : ''}" title="${esc(t.blurb)}">
       <input type="radio" name="template" value="${t.id}"${t.id === cur ? ' checked' : ''}>
-      <span class="tp-sw${t.season ? ' xmas' : ''}${t.design ? ' tp-' + t.id : ''}" style="--sw:${esc(t.color || brand)};background-color:${esc(t.color || brand)}" aria-hidden="true"></span>
+      <span class="tp-sw${t.season ? ' xmas' : ''}${t.design ? ' tp-' + t.id : ''}" style="--sw:${esc(t.color || brand)};background-color:${esc(t.color || brand)}" aria-hidden="true"><span class="tp-live"></span></span>
       <span>${esc(t.name)}${caption(t) ? `<small>${caption(t)}</small>` : ''}</span>
     </label>`).join('');
+  queueTemplateThumbs();
+}
+
+// Each tile shows this document drawn in that template, shrunk to fit. They are redrawn a
+// moment after a change, and only while the Templates tab is open.
+function queueTemplateThumbs(delay = 350) { // also called from setTab, before this file has run
+  clearTimeout(queueTemplateThumbs.t);
+  queueTemplateThumbs.t = setTimeout(drawTemplateThumbs, delay);
+}
+new ResizeObserver(() => $$('#tpl-picks .tp-live').forEach(fitThumb)).observe($('#tpl-picks'));
+function drawTemplateThumbs() {
+  if (document.body.dataset.tab !== 'design') return;
+  const c = calc(doc);
+  $$('#tpl-picks .tpl-pick').forEach((pick) => {
+    const live = pick.querySelector('.tp-live'); if (!live) return;
+    const th = themeOf(pick.querySelector('input').value);
+    const d = { ...doc, template: th.id, layout: th.design ? th.layout : doc.layout, tilt: false, stickers: [] };
+    live.innerHTML = d.layout === 'a4' ? renderA4(d, c, biz) : renderSlip(d, c, biz);
+    fitThumb(live);
+  });
+}
+function fitThumb(live) {
+  const inner = live.firstElementChild, box = live.parentElement;
+  if (!inner || !inner.offsetWidth || !box.clientWidth) return;
+  // The whole page, as large as fits, centred.
+  const s = Math.min(box.clientWidth / inner.offsetWidth, box.clientHeight / inner.offsetHeight);
+  live.style.transform = `translate(${(box.clientWidth - inner.offsetWidth * s) / 2}px, ${(box.clientHeight - inner.offsetHeight * s) / 2}px) scale(${s})`;
+  box.classList.add('has-live');
 }
 
 function fillBiz() { BIZ_FIELDS.forEach((f) => { form.elements['b_' + f].value = biz[f] ?? ''; }); fillBrand(); }
@@ -529,6 +558,7 @@ function renderItems() {
 let draftTimer = null;
 function changed() {
   renderPreview();
+  queueTemplateThumbs(600);
   clearTimeout(draftTimer);
   draftTimer = setTimeout(saveDraft, 250);
   queueAutoSave();
