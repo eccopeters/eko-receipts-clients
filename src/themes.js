@@ -40,6 +40,12 @@ export const THEMES = [
   { id: 'filmstrip', name: 'Film strip', design: true, layout: 'a4', trade: true, blurb: 'A strip of photographs and a camera, for photographers' },
   { id: 'snapshot', name: 'Snapshot', design: true, layout: 'slip', trade: true, blurb: 'The bill on an instant photo, taped to a desk' },
   { id: 'viewfinder', name: 'Viewfinder', design: true, layout: 'a4', trade: true, blurb: 'Seen through the camera, for photographers and videographers' },
+  { id: 'confetti', name: 'Confetti', design: true, layout: 'a4', trade: true, blurb: 'Confetti, balloons and streamers, for party planners' },
+  { id: 'invitation', name: 'Invitation', design: true, layout: 'slip', trade: true, blurb: 'A gold-edged card with a wax seal, for wedding planners' },
+  { id: 'marquee', name: 'Marquee', design: true, layout: 'slip', trade: true, blurb: 'A sign in lights on a stage, for event centres and MCs' },
+  { id: 'balloons', name: 'Balloons', design: true, layout: 'slip', trade: true, blurb: 'A card carried by balloons, for birthdays and decorators' },
+  { id: 'turntable', name: 'Turntable', design: true, layout: 'a4', trade: true, blurb: 'A record deck and equaliser, for DJs and sound hire' },
+  { id: 'banquet', name: 'Banquet', design: true, layout: 'a4', trade: true, blurb: 'A draped hall and a dressed table, for decorators and rentals' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",

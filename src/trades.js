@@ -2,7 +2,9 @@
 // bubbles and a washing line; food sellers get cooked food, snacks, pastries or a market
 // stall; salons get mirrors, barber poles and beauty tools; fashion designers get a tape
 // measure, an Ankara print and a dress form; mechanics get tools, tyres and a car;
-// photographers get a camera, film and photographs. Like the designs in designs.js, each draws the whole document in the business's
+// photographers get a camera, film and photographs; event and party planners get
+// balloons, confetti, invitations, a stage, a record deck and a banquet table.
+// Like the designs in designs.js, each draws the whole document in the business's
 // colour, logo and fonts; themes.js lists them and templates.js hands documents to them.
 import { esc } from './calc.js';
 import { docStyle, logoHtml, mix, contrast } from './brand.js';
@@ -22,6 +24,10 @@ import {
   spanner, screwdriver, hammer, pliers, gear, tyre, car, oilCan, hazard, chequer, pegboard,
   camera, aperture, photo, peg,
 } from './workart.js';
+import {
+  GOLD, FESTIVE, balloon, balloonBunch, confettiField, streamer, partyHat, waxSeal, flourish,
+  microphone, bulbs, vinyl, toneArm, placeSetting, candle, wineGlass, swag,
+} from './partyart.js';
 
 const sentence = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 const qtyLine = (l) => (l.qty !== '' && l.q !== 1 ? `${l.qty} × ${l.rate}` : '');
@@ -732,8 +738,241 @@ function viewfinder(d, c, biz) {
   </div>`;
 }
 
+// =====================================================================
+// Confetti (A4): a celebration page. Confetti rains across the top, a
+// bunch of balloons and a party hat by the title, streamers falling at
+// the foot. For party planners and celebrations.
+// =====================================================================
+function confetti(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const cols = [brand, ...FESTIVE];
+  const rows = p.lines.map((l, i) => `<li><i style="background:${cols[i % cols.length]}"></i><span class="cf-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-confetti" style="${docStyle(b)};--ink:${inkOf(b)};--soft:${pale(brand, 0.9)}">
+    <div class="cf-rain" aria-hidden="true">${confettiField(794, 300, cols, 90, 11)}</div>
+    <div class="cf-balloons" aria-hidden="true">${balloonBunch(250, [brand, FESTIVE[0], FESTIVE[1], FESTIVE[2]])}</div>
+    <header class="cf-top">
+      ${b.logo ? logoHtml(b, 50, { maxWidth: 260 }) : `<div class="cf-name">${p.name}</div>`}
+      <div class="cf-hatrow"><h1>${p.title}</h1><span class="cf-hat" aria-hidden="true">${partyHat(70, brand)}</span></div>
+      <div class="cf-hand">${p.isInv ? 'Let\'s get this party started!' : 'Thank you for celebrating with us!'}</div>
+    </header>
+    <section class="cf-meta">
+      <div><span>${p.isInv ? 'For' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+      <div><span>No.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    <div class="cf-list">
+      <div class="cf-lh">The party plan</div>
+      <ul>${rows}</ul>
+      <div class="cf-sums">${totals(p, 'cf')}</div>
+    </div>
+    ${noteHtml(p, 'cf-note')}
+    <div class="cf-bottom">
+      <div class="cf-pay"><div class="cf-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'cf-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="cf-sign"><div class="tr-stamp cf-stamp"><span>${p.st.word}</span></div><div class="cf-sig">${p.owner || p.name}</div>${p.role ? `<div class="cf-role">${p.role}</div>` : ''}${p.phone ? `<div class="cf-role">${p.phone}</div>` : ''}</div>
+    </div>
+    <div class="cf-streamers" aria-hidden="true">${streamer(90, brand)}${streamer(70, FESTIVE[1])}${streamer(84, FESTIVE[0])}${streamer(66, FESTIVE[2])}${streamer(80, FESTIVE[3])}</div>
+  </div>`;
+}
+
+// =====================================================================
+// Invitation (slip): the bill on a cream invitation card with gold
+// borders and corner flourishes, sealed with wax in the brand colour,
+// on an envelope. For wedding and event planners.
+// =====================================================================
+function invitation(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const letter = esc((p.rawName.trim()[0] || 'E').toUpperCase());
+  const rows = p.lines.map((l) => `<li><span class="iv-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-invitation" style="${docStyle(b)};--ink:${inkOf(b)};--env:${mix(brand, '#1C1418', 0.45)};--env2:${mix(brand, '#1C1418', 0.6)}">
+    <div class="iv-flap" aria-hidden="true"></div>
+    <div class="iv-card">
+      <div class="iv-seal" aria-hidden="true">${waxSeal(96, brand, letter)}</div>
+      <span class="iv-fl iv-f1" aria-hidden="true">${flourish(74)}</span><span class="iv-fl iv-f2" aria-hidden="true">${flourish(74)}</span>
+      <span class="iv-fl iv-f3" aria-hidden="true">${flourish(74)}</span><span class="iv-fl iv-f4" aria-hidden="true">${flourish(74)}</span>
+      <div class="iv-brand">${b.logo ? logoHtml(b, 44, { maxWidth: 220 }) : `<div class="iv-name">${p.name}</div>`}</div>
+      <div class="iv-hand">${p.isInv ? 'The pleasure of your payment is requested' : 'With heartfelt thanks'}</div>
+      <h1 class="iv-title">${p.title}</h1>
+      <div class="iv-orn" aria-hidden="true"><i></i>${sparkle(14, GOLD)}<i></i></div>
+      <div class="iv-meta">
+        <div><span>${p.isInv ? 'Prepared for' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="iv-for">${p.forLine}</div>` : ''}
+      <ul class="iv-items">${rows}</ul>
+      <div class="iv-sums">${totals(p, 'iv')}</div>
+      ${noteHtml(p, 'iv-note')}
+      <div class="iv-foot">
+        <div class="iv-pay">${payRows(p, 'iv-pr')}${p.isInv && p.due ? `<div class="iv-pr"><span>Kindly by</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp iv-stamp"><span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="iv-terms">${p.terms}</div>` : ''}
+      <div class="iv-sig">${p.owner || p.name}</div>
+      <div class="iv-sprigs" aria-hidden="true">${sprig(50, '#8BA888')}${flower(30, pale(brand, 0.45))}${sprig(50, '#8BA888')}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Marquee (slip): a sign ringed with light bulbs, on a stage between
+// curtains in the brand colour, with spotlights and a microphone.
+// For event centres, MCs, hosts and entertainers.
+// =====================================================================
+function marquee(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="mq-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-marquee" style="${docStyle(b)};--ink:${inkOf(b)};--cur:${mix(brand, '#1A0A10', 0.25)};--cur2:${mix(brand, '#1A0A10', 0.55)}">
+    <div class="mq-beams" aria-hidden="true"></div>
+    <div class="mq-curtain mq-l" aria-hidden="true"></div><div class="mq-curtain mq-r" aria-hidden="true"></div>
+    <div class="mq-valance" aria-hidden="true"></div>
+    <div class="mq-sign">
+      <div class="mq-lights" aria-hidden="true">${bulbs(560, 200, 34)}</div>
+      <div class="mq-head">
+        <div class="mq-brand">${b.logo ? logoHtml(b, 44, { chip: true, maxWidth: 220 }) : `<div class="mq-name">${up(p.name)}</div>`}</div>
+        <div class="mq-now">${p.isInv ? 'Now showing' : 'That\'s a wrap'}</div>
+        <h1 class="mq-title">${up(p.title)}</h1>
+      </div>
+    </div>
+    <div class="mq-card">
+      <div class="mq-meta">
+        <div><span>Starring</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="mq-for">${p.forLine}</div>` : ''}
+      <ul class="mq-items">${rows}</ul>
+      <div class="mq-sums">${totals(p, 'mq')}</div>
+      ${noteHtml(p, 'mq-note')}
+      <div class="mq-foot">
+        <div class="mq-pay">${payRows(p, 'mq-pr')}${p.isInv && p.due ? `<div class="mq-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp mq-stamp"><span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="mq-terms">${p.terms}</div>` : ''}
+      <div class="mq-sig">${p.owner || p.name}</div>
+    </div>
+    <div class="mq-mic" aria-hidden="true">${microphone(110, brand)}</div>
+  </div>`;
+}
+
+// =====================================================================
+// Balloons (slip): a card carried up into the sky by balloons tied to
+// its top corners, with clouds and confetti. For kids' parties,
+// birthdays and decorators.
+// =====================================================================
+function balloons(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="bl-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-balloons" style="${docStyle(b)};--ink:${inkOf(b)};--sky:${mix(brand, '#CDE7FF', 0.94)}">
+    <div class="bl-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="bl-rain" aria-hidden="true">${confettiField(760, 900, [brand, ...FESTIVE], 50, 5)}</div>
+    <div class="bl-up" aria-hidden="true">
+      <span class="bl-b1">${balloon(86, brand, 1.9)}</span><span class="bl-b2">${balloon(74, FESTIVE[0], 1.6)}</span>
+      <span class="bl-b3">${balloon(80, FESTIVE[1], 1.7)}</span><span class="bl-b4">${balloon(88, FESTIVE[2], 1.9)}</span>
+    </div>
+    <div class="bl-card">
+      <div class="bl-brand">${b.logo ? logoHtml(b, 46, { maxWidth: 230 }) : `<div class="bl-name">${p.name}</div>`}</div>
+      <h1 class="bl-title">${p.title}</h1>
+      <div class="bl-hand">${p.isInv ? 'Up, up and away we go!' : 'Thanks for a wonderful party!'}</div>
+      <div class="bl-meta">
+        <div><span>For</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="bl-for">${p.forLine}</div>` : ''}
+      <ul class="bl-items">${rows}</ul>
+      <div class="bl-sums">${totals(p, 'bl')}</div>
+      ${noteHtml(p, 'bl-note')}
+      <div class="bl-foot">
+        <div class="bl-pay">${payRows(p, 'bl-pr')}${p.isInv && p.due ? `<div class="bl-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp bl-stamp"><span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="bl-terms">${p.terms}</div>` : ''}
+      <div class="bl-sig">${p.owner || p.name}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Turntable (A4): a dark deck across the top with a spinning record on
+// a brand label, a tone arm and an equaliser; the bill below reads like
+// a set list. For DJs and sound and lighting hire.
+// =====================================================================
+function turntable(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const glow = contrast(brand, '#141518') >= 4.5 ? brand : mix(brand, '#FFFFFF', 0.5); // must read on the black deck
+  const eq = [30, 52, 74, 46, 88, 64, 40, 70, 96, 58, 36, 80, 62, 44, 72, 54, 90, 48, 66, 38, 84, 56, 34, 60].map((h) => `<i style="height:${h}%"></i>`).join('');
+  const rows = p.lines.map((l, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td class="tt-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-turntable" style="${docStyle(b)};--ink:${inkOf(b)};--glow:${glow}">
+    <header class="tt-deck">
+      <div class="tt-head">
+        ${b.logo ? logoHtml(b, 46, { chip: true, maxWidth: 240 }) : `<div class="tt-name">${p.name}</div>`}
+        <h1>${p.title}</h1>
+        <div class="tt-hand">${p.isInv ? 'Your night, our sound' : 'Thanks for having us on the decks!'}</div>
+      </div>
+      <div class="tt-platter" aria-hidden="true"><div class="tt-rec">${vinyl(260, brand, up(p.rawName.slice(0, 18)))}</div><div class="tt-arm">${toneArm(170)}</div></div>
+      <div class="tt-eq" aria-hidden="true">${eq}</div>
+    </header>
+    <section class="tt-meta">
+      <div><span>${p.isInv ? 'Booked by' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+      <div><span>No.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    <table class="tt-items">
+      <thead><tr><th>Track</th><th class="tt-d">Set list</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="tt-sums">${totals(p, 'tt')}</div>
+    ${noteHtml(p, 'tt-note')}
+    <div class="tt-bottom">
+      <div class="tt-pay"><div class="tt-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'tt-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="tt-sign"><div class="tr-stamp tt-stamp"><span>${p.st.word}</span></div><div class="tt-sig">${p.owner || p.name}</div>${p.role ? `<div class="tt-role">${p.role}</div>` : ''}${p.phone ? `<div class="tt-role">${p.phone}</div>` : ''}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Banquet (A4): a brand-coloured drape with gold tassels across the
+// top, a dressed table of candles, a place setting, glass and flowers,
+// and the bill on ivory with fine gold rules. For event decorators,
+// rentals and banquet halls.
+// =====================================================================
+function banquet(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<tr><td class="bq-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-banquet" style="${docStyle(b)};--ink:${inkOf(b)}">
+    <div class="bq-swag" aria-hidden="true">${swag(794, brand, 5)}</div>
+    <header class="bq-top">
+      <div class="bq-brand">${b.logo ? logoHtml(b, 50, { maxWidth: 260 }) : `<div class="bq-name">${p.name}</div>`}</div>
+      <div class="bq-hand">${p.isInv ? 'For your special day' : 'Thank you for celebrating with us'}</div>
+      <h1>${p.title}</h1>
+    </header>
+    <div class="bq-table" aria-hidden="true">
+      ${candle(84)}${flower(42, pale(brand, 0.35))}${placeSetting(260, brand)}${wineGlass(76, brand)}${candle(100)}
+    </div>
+    <section class="bq-meta">
+      <div><span>${p.isInv ? 'Prepared for' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+      <div><span>No.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    <table class="bq-items">
+      <thead><tr><th class="bq-d">Décor &amp; services</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="bq-sums">${totals(p, 'bq')}</div>
+    ${noteHtml(p, 'bq-note')}
+    <div class="bq-bottom">
+      <div class="bq-pay"><div class="bq-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'bq-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="bq-sign"><div class="tr-stamp bq-stamp"><span>${p.st.word}</span></div><div class="bq-sig">${p.owner || p.name}</div>${p.role ? `<div class="bq-role">${p.role}</div>` : ''}${p.phone ? `<div class="bq-role">${p.phone}</div>` : ''}</div>
+    </div>
+  </div>`;
+}
+
 export const TRADE_DESIGNS = {
   laundry, sparkle: sparkleClean, kitchen, takeaway, bakery, market,
   salon, barber, glow, tailor, ankara, atelier,
   garage, toolbox, pitstop, filmstrip, snapshot, viewfinder,
+  confetti, invitation, marquee, balloons, turntable, banquet,
 };
