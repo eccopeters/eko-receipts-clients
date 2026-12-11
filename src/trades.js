@@ -1,6 +1,7 @@
 // Trade designs: full designs made for a kind of business. Laundries and cleaners get soap
 // bubbles and a washing line; food sellers get cooked food, snacks, pastries or a market
-// stall. Like the designs in designs.js, each draws the whole document in the business's
+// stall; salons get mirrors, barber poles and beauty tools; fashion designers get a tape
+// measure, an Ankara print and a dress form. Like the designs in designs.js, each draws the whole document in the business's
 // colour, logo and fonts; themes.js lists them and templates.js hands documents to them.
 import { esc } from './calc.js';
 import { docStyle, logoHtml, mix, contrast } from './brand.js';
@@ -11,6 +12,11 @@ import {
   cupcake, donut, croissant, loaf, cakeSlice,
   pineapple, banana, carrot, pepper, watermelon, fish, leaf,
 } from './tradeart.js';
+import {
+  scissors, comb, hairdryer, handMirror, clippers, razor, poleStripes,
+  lipstick, polish, brush, flower, sprig,
+  tapeMeasure, spool, needle, pin, dressForm, swatch, hangerHook, ankaraPrint,
+} from './styleart.js';
 
 const sentence = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 const qtyLine = (l) => (l.qty !== '' && l.q !== 1 ? `${l.qty} × ${l.rate}` : '');
@@ -243,4 +249,237 @@ function market(d, c, biz) {
   </div>`;
 }
 
-export const TRADE_DESIGNS = { laundry, sparkle: sparkleClean, kitchen, takeaway, bakery, market };
+// =====================================================================
+// Salon (A4): a big round mirror in the brand colour, the stylist's
+// tools beneath it and the services listed like a price board.
+// For hair salons and stylists.
+// =====================================================================
+function salon(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const blush = mix(brand, '#FFF1EC', 0.9);
+  const rows = p.lines.map((l) => `<li><span class="sl-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><i></i><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-salon" style="${docStyle(b)};--ink:${inkOf(b)};--blush:${blush};--soft:${pale(brand, 0.75)}">
+    <svg class="sl-waves" width="794" height="1123" viewBox="0 0 794 1123" aria-hidden="true" fill="none" stroke="${pale(brand, 0.6)}" stroke-width="2.5">
+      <path d="M-20 980 C120 900 200 1060 360 990 S600 900 820 1000"/><path d="M-20 1010 C120 930 200 1090 360 1020 S600 930 820 1030"/><path d="M-20 1040 C120 960 200 1120 360 1050 S600 960 820 1060"/>
+    </svg>
+    <header class="sl-top">
+      <div class="sl-head">
+        ${b.logo ? logoHtml(b, 50, { maxWidth: 240 }) : `<div class="sl-name">${p.name}</div>`}
+        <h1>${p.title}</h1>
+        <div class="sl-hand">${p.isInv ? 'Your style, our craft' : 'Thank you for letting us style you'}</div>
+      </div>
+      <div class="sl-mirror"><div class="sl-glass"><span>${p.isInv ? 'Booked for' : 'Styled for'}</span><b>${p.client || '&nbsp;'}</b></div></div>
+    </header>
+    <div class="sl-tools" aria-hidden="true">${scissors(70, brand)}${comb(90, mix(brand, '#000000', 0.15))}${hairdryer(84, brand)}${handMirror(70, brand)}</div>
+    <section class="sl-meta">
+      <div><span>No.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+      ${p.phone ? `<div><span>Bookings</span><b>${p.phone}</b></div>` : ''}
+    </section>
+    ${p.forLine ? `<div class="sl-for">${p.forLine}</div>` : ''}
+    <div class="sl-board">
+      <div class="sl-bh">Services</div>
+      <ul>${rows}</ul>
+      <div class="sl-sums">${totals(p, 'sl')}</div>
+    </div>
+    ${noteHtml(p, 'sl-note')}
+    <div class="sl-bottom">
+      <div class="sl-pay"><div class="sl-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'sl-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="sl-sign"><div class="tr-stamp sl-stamp"><span>${p.st.word}</span></div><div class="sl-sig">${p.owner || p.name}</div>${p.role ? `<div class="sl-role">${p.role}</div>` : ''}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Barber shop (slip): a ticket between two barber-pole stripes in the
+// brand colour, clippers, a razor and a comb at the top.
+// For barbers.
+// =====================================================================
+function barber(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="bb-desc">${up(l.desc || '&nbsp;')}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-barber" style="${docStyle(b)};--ink:${inkOf(b)};--pole:${poleStripes(brand)}">
+    <div class="bb-pole bb-l" aria-hidden="true"></div><div class="bb-pole bb-r" aria-hidden="true"></div>
+    <div class="bb-card">
+      <div class="bb-kit" aria-hidden="true">${razor(110, brand)}${clippers(96, brand)}${comb(110, '#2A2326')}</div>
+      <div class="bb-brand">${b.logo ? logoHtml(b, 46, { maxWidth: 240 }) : `<div class="bb-name">${up(p.name)}</div>`}</div>
+      <div class="bb-est">— Barber shop —</div>
+      <h1 class="bb-title">${up(p.title)}</h1>
+      <div class="bb-meta">
+        <div><span>Client</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="bb-for">${p.forLine}</div>` : ''}
+      <ul class="bb-items">${rows}</ul>
+      <div class="bb-sums">${totals(p, 'bb')}</div>
+      ${noteHtml(p, 'bb-note')}
+      <div class="bb-foot">
+        <div class="bb-pay">${payRows(p, 'bb-pr')}${p.isInv && p.due ? `<div class="bb-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp bb-stamp"><span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="bb-terms">${p.terms}</div>` : ''}
+      <div class="bb-hand">${p.isInv ? 'See you in the chair' : 'Looking sharp! See you next time'}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Glow (slip): an arch-topped card over a soft brand gradient, with
+// lipstick, polish, a brush and flowers. For beauty, nails, make-up
+// and spas.
+// =====================================================================
+function glow(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="gw-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-glow" style="${docStyle(b)};--ink:${inkOf(b)};--g1:${pale(brand, 0.55)};--g2:${mix(brand, '#FFE7D6', 0.85)};--soft:${pale(brand, 0.85)}">
+    <div class="gw-spark" aria-hidden="true">${sparkle(30, '#FFFFFF')}${sparkle(18, '#FFFFFF')}${sparkle(24, '#FFFFFF')}${sparkle(16, '#FFFFFF')}</div>
+    <div class="gw-arch">
+      <div class="gw-kit" aria-hidden="true">${sprig(70)}${lipstick(84, brand)}${flower(54, pale(brand, 0.4))}${polish(80, brand)}${brush(84, brand)}${sprig(64)}</div>
+      <div class="gw-brand">${b.logo ? logoHtml(b, 46, { maxWidth: 230 }) : `<div class="gw-name">${p.name}</div>`}</div>
+      <h1 class="gw-title">${p.title}</h1>
+      <div class="gw-hand">${p.isInv ? 'Your glow-up is booked' : 'You look amazing!'}</div>
+      <div class="gw-meta">
+        <div><span>For</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="gw-for">${p.forLine}</div>` : ''}
+      <ul class="gw-items">${rows}</ul>
+      <div class="gw-sums">${totals(p, 'gw')}</div>
+      ${noteHtml(p, 'gw-note')}
+      <div class="gw-foot">
+        <div class="gw-pay">${payRows(p, 'gw-pr')}${p.isInv && p.due ? `<div class="gw-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp gw-stamp">${sparkle(14, 'currentColor')}<span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="gw-terms">${p.terms}</div>` : ''}
+      <div class="gw-sig">${p.owner || p.name}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Tailor (A4): sewing-pattern paper with a tape measure across the top,
+// cutting lines, a reel of brand thread, a needle and pins.
+// For tailors and dressmakers.
+// =====================================================================
+function tailor(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const tape = contrast(brand, '#1E1A16') >= 4.5 ? brand : '#F2C94C'; // the numbers must read on the tape
+  const rows = p.lines.map((l) => `<tr><td class="tl2-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-tailor" style="${docStyle(b)};--ink:${inkOf(b)}">
+    <div class="tl2-tape">${tapeMeasure(794, tape)}</div>
+    <svg class="tl2-piece" width="300" height="360" viewBox="0 0 300 360" aria-hidden="true" fill="none" stroke="${pale(brand, 0.45)}" stroke-width="2.5" stroke-dasharray="10 6">
+      <path d="M60 20 C100 40 200 40 240 20 L280 90 C250 110 240 130 244 160 L260 340 H40 L56 160 C60 130 50 110 20 90 Z"/><path d="M150 60 V320" stroke-dasharray="3 6"/><path d="M130 300 L150 320 L170 300" stroke-dasharray="none"/>
+    </svg>
+    <header class="tl2-top">
+      <div class="tl2-head">
+        ${b.logo ? logoHtml(b, 50, { maxWidth: 260 }) : `<div class="tl2-name">${p.name}</div>`}
+        <h1>${p.title}</h1>
+        <div class="tl2-hand">${p.isInv ? 'Cut to measure, sewn with care' : 'Thank you, wear it well!'}</div>
+      </div>
+      <div class="tl2-kit" aria-hidden="true">${spool(86, brand)}${needle(70, brand)}${scissors(96, brand)}</div>
+    </header>
+    <div class="tl2-cut" aria-hidden="true">${scissors(26, '#5A5150')}<i></i></div>
+    <section class="tl2-meta">
+      <div><span>${p.isInv ? 'Made for' : 'Received from'}</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+      <div><span>Order no.</span><b>${p.number}</b></div>
+      <div><span>Date</span><b>${p.date}</b></div>
+      <div><span>${p.isInv ? 'Ready' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On fitting') : esc(d.method || 'Payment')}</b></div>
+    </section>
+    <table class="tl2-items">
+      <thead><tr><th class="tl2-d">Garment &amp; work</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="tl2-sums">${totals(p, 'tl2')}</div>
+    ${noteHtml(p, 'tl2-note')}
+    <div class="tl2-bottom">
+      <div class="tl2-pay"><div class="tl2-k">${p.isInv ? 'How to pay' : 'Payment'}</div>${payRows(p, 'tl2-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+      <div class="tl2-pins" aria-hidden="true">${pin(40, brand)}${pin(34, '#3B82C4')}${pin(38, '#F2B21E')}</div>
+      <div class="tl2-sign"><div class="tr-stamp tl2-stamp"><span>${p.st.word}</span></div><div class="tl2-sig">${p.owner || p.name}</div></div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Ankara (slip): a garment hang tag on a hanger, over an Ankara-style
+// wax print in the brand colour, gold and cream.
+// For fashion designers, boutiques and fabric sellers.
+// =====================================================================
+function ankara(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand;
+  const rows = p.lines.map((l) => `<li><span class="ak-desc">${l.desc || '&nbsp;'}${qtyLine(l) ? `<small>${qtyLine(l)}</small>` : ''}</span><b>${l.amount}</b></li>`).join('');
+  return `<div class="doc dz dz-ankara" style="${docStyle(b)};--ink:${inkOf(b)};--ak-print:${ankaraPrint(brand)}">
+    <div class="ak-hook">${hangerHook(220, '#2A2326')}</div>
+    <div class="ak-string" aria-hidden="true"></div>
+    <div class="ak-tag">
+      <div class="ak-hole" aria-hidden="true"></div>
+      <div class="ak-brand">${b.logo ? logoHtml(b, 46, { maxWidth: 230 }) : `<div class="ak-name">${p.name}</div>`}</div>
+      <div class="ak-made">${p.isInv ? 'Made to order' : 'Made with love'}</div>
+      <h1 class="ak-title">${p.title}</h1>
+      <div class="ak-band" aria-hidden="true"></div>
+      <div class="ak-meta">
+        <div><span>${p.isInv ? 'For' : 'From'}</span><b>${p.client || '&nbsp;'}</b></div>
+        <div><span>No.</span><b>${p.number}</b></div>
+        <div><span>Date</span><b>${p.date}</b></div>
+      </div>
+      ${p.forLine ? `<div class="ak-for">${p.forLine}</div>` : ''}
+      <ul class="ak-items">${rows}</ul>
+      <div class="ak-sums">${totals(p, 'ak')}</div>
+      ${noteHtml(p, 'ak-note')}
+      <div class="ak-foot">
+        <div class="ak-pay">${payRows(p, 'ak-pr')}${p.isInv && p.due ? `<div class="ak-pr"><span>Due</span><b>${p.due}</b></div>` : ''}</div>
+        <div class="tr-stamp ak-stamp"><span>${p.st.word}</span></div>
+      </div>
+      ${p.terms ? `<div class="ak-terms">${p.terms}</div>` : ''}
+      <div class="ak-sig">${p.owner || p.name}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// Atelier (A4): a fashion house's page. A tall brand panel holds a
+// dress form and pinned fabric swatches; the bill sits on cream with
+// fine rules. For fashion designers and bridal and couture houses.
+// =====================================================================
+function atelier(d, c, biz) {
+  const p = parts(d, c, biz), b = p.b, brand = b.colors.brand, on = b.colors.on;
+  const line = on === '#FFFFFF' || contrast(on, '#000000') > 10 ? '#FFFFFF' : '#1E1A16';
+  const rows = p.lines.map((l, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td class="at-d">${l.desc || '&nbsp;'}</td><td>${l.qty}</td><td>${l.amount}</td></tr>`).join('');
+  return `<div class="doc dz dz-atelier" style="${docStyle(b)};--ink:${inkOf(b)}">
+    <aside class="at-panel">
+      <div class="at-mark">${b.logo ? logoHtml(b, 40, { chip: true, maxWidth: 170 }) : `<div class="at-pname">${p.name}</div>`}</div>
+      <div class="at-form">${dressForm(250, mix(brand, line === '#FFFFFF' ? '#FFFFFF' : '#000000', 0.25), '#1E1A16')}</div>
+      <div class="at-swatches" aria-hidden="true">
+        <span>${swatch(66, 50, '#F2B21E', 'dots', mix(brand, '#000000', 0.3))}</span>
+        <span>${swatch(66, 50, '#FFFFFF', 'stripe', brand)}</span>
+        <span>${swatch(66, 50, mix(brand, '#000000', 0.35), 'plain')}</span>
+      </div>
+      <div class="at-vert">Atelier · ${p.name}</div>
+    </aside>
+    <main class="at-main">
+      <div class="at-k">${p.isInv ? 'Invoice' : 'Receipt'} · No. ${p.number}</div>
+      <h1>${p.isInv ? 'Invoice' : 'Receipt'}</h1>
+      <div class="at-hand">${p.isInv ? 'Designed and made for you' : 'Thank you for wearing our work'}</div>
+      <div class="at-rule"></div>
+      <section class="at-meta">
+        <div><span>Client</span><b>${p.client || '&nbsp;'}</b>${p.forLine ? `<small>${p.forLine}</small>` : ''}</div>
+        <div><span>Date</span><b>${p.date}</b></div>
+        <div><span>${p.isInv ? 'Due' : 'Paid by'}</span><b>${p.isInv ? (p.due || 'On receipt') : esc(d.method || 'Payment')}</b></div>
+      </section>
+      <table class="at-items">
+        <thead><tr><th>No.</th><th class="at-d">Piece</th><th>Qty</th><th>Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="at-sums">${totals(p, 'at')}</div>
+      ${noteHtml(p, 'at-note')}
+      <div class="at-bottom">
+        <div class="at-pay"><div class="at-k2">${p.isInv ? 'Payment details' : 'Payment'}</div>${payRows(p, 'at-pr')}${p.terms ? `<p>${p.terms}</p>` : ''}</div>
+        <div class="at-sign"><div class="tr-stamp at-stamp"><span>${p.st.word}</span></div><div class="at-sig">${p.owner || p.name}</div>${p.role ? `<div class="at-role">${p.role}</div>` : ''}${p.phone ? `<div class="at-role">${p.phone}</div>` : ''}</div>
+      </div>
+    </main>
+  </div>`;
+}
+
+export const TRADE_DESIGNS = { laundry, sparkle: sparkleClean, kitchen, takeaway, bakery, market, salon, barber, glow, tailor, ankara, atelier };

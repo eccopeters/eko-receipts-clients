@@ -28,6 +28,12 @@ export const THEMES = [
   { id: 'takeaway', name: 'Takeaway', design: true, layout: 'slip', trade: true, blurb: 'A paper food bag with snacks all around, for food vendors' },
   { id: 'bakery', name: 'Bakery', design: true, layout: 'slip', trade: true, blurb: 'A cake-box card with pastries, for bakers and cake makers' },
   { id: 'market', name: 'Market stall', design: true, layout: 'a4', trade: true, blurb: 'A striped awning over fresh produce, for grocers and traders' },
+  { id: 'salon', name: 'Salon', design: true, layout: 'a4', trade: true, blurb: 'A round mirror and the stylist\'s tools, for hair salons' },
+  { id: 'barber', name: 'Barber shop', design: true, layout: 'slip', trade: true, blurb: 'A ticket between barber-pole stripes, for barbers' },
+  { id: 'glow', name: 'Glow', design: true, layout: 'slip', trade: true, blurb: 'An arch with lipstick, polish and flowers, for beauty and nails' },
+  { id: 'tailor', name: 'Tailor', design: true, layout: 'a4', trade: true, blurb: 'Pattern paper and a tape measure, for tailors and dressmakers' },
+  { id: 'ankara', name: 'Ankara', design: true, layout: 'slip', trade: true, blurb: 'A hang tag on an Ankara print, for fashion designers' },
+  { id: 'atelier', name: 'Atelier', design: true, layout: 'a4', trade: true, blurb: 'A dress form and fabric swatches, for fashion houses' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",
