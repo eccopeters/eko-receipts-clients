@@ -410,7 +410,7 @@ button.who:hover { color: var(--ui-text); }
 .tp-sw.tp-printer { background: linear-gradient(180deg, #C9C9CD 0 22%, transparent 22%), linear-gradient(90deg, transparent 28%, #fff 28% 72%, transparent 72%), repeating-linear-gradient(-32deg, var(--sw) 0 5px, #F7C7B0 5px 9px) !important; }
 .tp-sw.tp-giftbox { background: linear-gradient(90deg, transparent 42%, var(--sw) 42% 58%, transparent 58%), linear-gradient(180deg, transparent 42%, var(--sw) 42% 58%, transparent 58%), #FFF4EC !important; box-shadow: inset 0 0 0 2px var(--sw) !important; }
 .tp-sw.tp-newspaper { background: linear-gradient(180deg, transparent 18%, #1C1B19 18% 28%, transparent 28% 40%, rgba(28,27,25,.45) 40% 44%, transparent 44% 52%, rgba(28,27,25,.45) 52% 56%, transparent 56% 64%, rgba(28,27,25,.45) 64% 68%, transparent 68%), #F1EDE2 !important; }
-.tp-sw.tp-blueprint { background: linear-gradient(rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, color-mix(in srgb, var(--sw) 45%, #0B1630) !important; }
+.tp-sw.tp-blueprint { background: linear-gradient(rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(255,255,255,.45) 1px, transparent 1px) 0 0 / 6px 6px, #0E2350 !important; }
 
 /* =========================================================
    App shell: top bar, icon rail, side panel and canvas
