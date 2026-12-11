@@ -743,7 +743,7 @@ function newspaper(d, c, biz) {
 // =====================================================================
 function blueprint(d, c, biz) {
   const p = parts(d, c, biz), b = p.b;
-  const bg = mix(b.colors.brand, '#0B1630', 0.55); // the brand, drawn as blueprint ink
+  const bg = '#0E2350'; // always a true navy, like blueprint paper; the brand shows in the accents
   const acc = onDark(b.colors.brand, bg);
   const rows = p.lines.map((l) => `<tr><td>${String(l.n).padStart(2, '0')}</td><td class="bp-d">${up(l.desc || '&nbsp;')}</td><td>${l.qty}</td><td>${l.rate}</td><td>${l.amount}</td></tr>`).join('');
   const house = `<svg class="bp-draw" viewBox="0 0 260 200" width="260" height="200" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="1.6">
@@ -782,3 +782,6 @@ function blueprint(d, c, biz) {
 }
 
 export const DESIGNS = { block, midnight, till, ticket, 'ink-engraving': inkEngraving, riso, swiss, ledger, bento, terminal, kraft, airmail, printer, giftbox, newspaper, blueprint };
+
+// Shared with the trade designs (trades.js).
+export { parts, sumsHtml, noteHtml, up };

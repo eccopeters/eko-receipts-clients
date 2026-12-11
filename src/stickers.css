@@ -16,7 +16,7 @@
 
 /* A design's built-in stamp, hidden by the customer (doc.stampHide). The space it took stays,
    so nothing else moves. */
-.doc.stamp-off :is(.stamp, .sticker, .bk-stamp, .eg-stamp, .lg-stamp, .bn-stamp, .kf-stamp, .gb-stamp, .am-status, .sw-dot > span) { visibility: hidden !important; }
+.doc.stamp-off :is(.stamp, .sticker, .bk-stamp, .eg-stamp, .lg-stamp, .bn-stamp, .kf-stamp, .gb-stamp, .am-status, .sw-dot > span, .tr-stamp) { visibility: hidden !important; }
 
 /* Pictures customers upload as stickers */
 .stk-img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }
