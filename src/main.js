@@ -565,9 +565,11 @@ function changed() {
 }
 
 // ---------- auto-save ----------
-// A document that has been saved once saves itself a moment after each change. A new one
-// waits for the first Save (it counts towards the plan), and is kept in this browser until then.
-const AUTO_DELAY = 1200;
+// A document saves itself a moment after each change. A new one does too, once it has
+// something worth keeping (a client or an item): saving it the first time counts towards the
+// plan, so trying looks on a blank page doesn't. Until then it is kept in this browser.
+const AUTO_DELAY = 1200, NEW_DELAY = 2500;
+const worthSaving = (d) => !!(d.clientName || '').trim() || d.items.some((it) => (it.desc || '').trim());
 let autoTimer = null, autoDoc = null, autoBusy = false, autoAgain = false;
 function setSaveState(state, msg = '') {
   const el = $('#save-state'); if (!el) return;
@@ -575,20 +577,30 @@ function setSaveState(state, msg = '') {
   el.textContent = text; el.dataset.state = state; el.title = state === 'error' ? msg : state === 'saved' ? 'Changes save themselves as you work.' : '';
 }
 function queueAutoSave() {
-  if (!doc.id) { setSaveState('new'); return; }
+  if (autoTimer && autoDoc && autoDoc !== doc) runAutoSave(); // another document's change is still waiting
+  if (!doc.id && doc.noAutoCreate) { setSaveState('error', doc.noAutoCreate); return; }
+  if (!doc.id && !worthSaving(doc)) { setSaveState('new'); return; }
   autoDoc = doc;
   setSaveState('dirty');
   clearTimeout(autoTimer);
-  autoTimer = setTimeout(runAutoSave, AUTO_DELAY);
+  autoTimer = setTimeout(runAutoSave, doc.id ? AUTO_DELAY : NEW_DELAY);
 }
 async function runAutoSave() {
   clearTimeout(autoTimer); autoTimer = null;
-  const d = autoDoc; if (!d || !d.id) return;
+  const d = autoDoc; if (!d) return;
   if (autoBusy || saving) { autoAgain = true; return; }
+  if (!d.id && (!worthSaving(d) || d.noAutoCreate)) return;
   autoBusy = true; setSaveState('saving');
   const body = toServer(d);
+  const creating = !d.id;
   try {
-    const saved = await api.updateDocument(d.id, body);
+    const saved = creating ? await api.createDocument(body) : await api.updateDocument(d.id, body);
+    if (creating) {
+      // Keep editing the same object: the person may still be typing.
+      d.id = saved.id; d.watermark = saved.watermark;
+      if (d === doc) { saveDraft(); renderPreview(); status(`Saved as ${saved.number}. Changes now save themselves.`); }
+      refreshPlan(); refreshClients();
+    }
     if (!d.number && saved.number) { d.number = saved.number; if (d === doc) form.elements.number.value = saved.number; }
     const lost = [];
     if (body.template && !('template' in saved)) lost.push('the template');
@@ -597,7 +609,11 @@ async function runAutoSave() {
     else if (!autoTimer) setSaveState(d === doc ? 'saved' : (doc.id ? 'dirty' : 'new'));
     if (!drawer.hidden) refreshSaved();
   } catch (e) {
-    setSaveState('error', e.message);
+    // A new document that can't be made (monthly limit, number taken) waits for the Save button,
+    // which explains what to do, rather than trying again on every key press.
+    const why = creating && e.status === 402 ? 'monthly limit reached. Press Save to see your options' : e.message;
+    if (creating) d.noAutoCreate = why;
+    setSaveState('error', why);
   } finally {
     autoBusy = false;
     if (autoAgain) { autoAgain = false; runAutoSave(); }
@@ -711,6 +727,8 @@ let saving = false;
 async function saveDoc() {
   if (saving) return false;
   saving = true;
+  // An automatic save may be making this document right now: wait, so it isn't made twice.
+  while (autoBusy) await new Promise((r) => setTimeout(r, 100));
   clearTimeout(autoTimer); autoTimer = null; autoAgain = false;
   setSaveState('saving');
   try {
