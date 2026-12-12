@@ -81,6 +81,7 @@ export const api = {
   getShare: (id) => request('GET', `/documents/${id}/share`),
   createShare: (id) => request('POST', `/documents/${id}/share`),
   deleteShare: (id) => request('DELETE', `/documents/${id}/share`),
+  joinWaitlist: (entry) => request('POST', '/waitlist', entry, { redirectOn401: false }),
   publicDocument: (token) => request('GET', `/public/d/${encodeURIComponent(token)}`, undefined, { redirectOn401: false }),
   showInvite: (token) => request('GET', `/invites/${encodeURIComponent(token)}`, undefined, { redirectOn401: false }),
   acceptInvite: (token, body) => request('POST', `/invites/${encodeURIComponent(token)}/accept`, body, { redirectOn401: false }),

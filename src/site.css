@@ -236,3 +236,20 @@ body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-
 .foot-links { display: flex; gap: 18px; }
 .foot-links a { color: inherit; font-weight: 600; text-decoration: none; }
 .foot-links a:hover { text-decoration: underline; }
+
+/* developer API waitlist */
+.devs { padding-top: 0; }
+.dev-card { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: start; padding: 34px; background: #fff; border: 2px solid var(--ink); border-radius: 20px; box-shadow: 6px 6px 0 var(--ink); }
+.dev-copy h2 { margin: 6px 0 10px; font-family: Montserrat, sans-serif; font-weight: 800; font-size: clamp(24px, 3vw, 32px); line-height: 1.1; }
+.dev-copy p { margin: 0 0 16px; line-height: 1.55; }
+.dev-code { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--cream); font: 12.5px/1.55 "JetBrains Mono", ui-monospace, monospace; overflow-x: auto; white-space: pre; }
+.dev-form { display: flex; flex-direction: column; gap: 12px; }
+.dev-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
+.dev-form small { font-weight: 500; opacity: .65; }
+.dev-form input, .dev-form textarea { font: inherit; font-weight: 400; padding: 11px 13px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); resize: vertical; }
+.dev-form input:focus, .dev-form textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
+.dev-form .cta { align-self: flex-start; border: 0; cursor: pointer; font: inherit; font-weight: 800; }
+.dev-form .cta[disabled] { opacity: .6; cursor: default; }
+.dev-msg { margin: 0; min-height: 1.4em; font-weight: 600; color: #2E6B2A; }
+.dev-msg[data-bad="1"] { color: #B3261E; }
+@media (max-width: 860px) { .dev-card { grid-template-columns: 1fr; padding: 24px; gap: 24px; } }

@@ -47,3 +47,20 @@ api.checkSession().then(() => {
     a.textContent = a.classList.contains('small') ? 'Dashboard' : 'Go to your dashboard';
   });
 }).catch(() => { /* not signed in: keep the sign-in links */ });
+
+// The developer API waitlist: a quick way to see whether the API is worth building.
+const wl = document.getElementById('waitlist-form');
+wl?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('waitlist-msg');
+  const data = Object.fromEntries(new FormData(wl));
+  if (!wl.elements.email.checkValidity() || !data.email.trim()) { msg.textContent = 'Please enter your email.'; msg.dataset.bad = '1'; wl.elements.email.focus(); return; }
+  const btn = wl.querySelector('button'); btn.disabled = true;
+  try {
+    await api.joinWaitlist(data);
+    wl.reset();
+    msg.dataset.bad = ''; msg.textContent = "You're on the list. We'll email you when the API opens.";
+  } catch (err) {
+    msg.dataset.bad = '1'; msg.textContent = err.message || "Couldn't join just now. Please try again.";
+  } finally { btn.disabled = false; }
+});
