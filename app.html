@@ -93,6 +93,7 @@
     <span class="rail-sep" aria-hidden="true"></span>
     <button type="button" class="rail-btn" data-tab="details" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span>Details</span></button>
     <button type="button" class="rail-btn" data-tab="design" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-layout"/></svg><span>Templates</span></button>
+    <button type="button" class="rail-btn" data-tab="edit" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg><span>Customise</span></button>
     <button type="button" class="rail-btn" data-tab="stickers" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sticker"/></svg><span>Stickers</span></button>
     <button type="button" class="rail-btn" data-tab="brand" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-brand"/></svg><span>Brand</span></button>
     <button type="button" class="rail-btn" data-tab="business" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-business"/></svg><span>Business</span></button>
@@ -127,6 +128,15 @@
             <label>Stamp words<input name="stampText" maxlength="20" autocomplete="off" placeholder="PAID"></label>
             <p class="hint">Leave empty for the automatic words: Unpaid, Paid or Part paid. Want a seal of your own as well? Add one from Stickers.</p>
           </fieldset>
+        </div>
+        <div class="panel" data-panel="edit">
+          <header class="panel-head"><h2>Customise</h2><p>Change any words, colours and drawings on this design, or add your own text.</p></header>
+          <section class="card ed-panel" id="ed-panel" aria-label="Customise the design">
+            <div class="stk-top"><button type="button" class="btn small primary" data-ed-add-text>+ Add a text box</button><span class="stk-count" data-ed-count></span><button type="button" class="link-btn" data-ed-reset-all hidden>Undo all</button></div>
+            <div class="stk-edit" data-stk-edit hidden></div>
+            <div class="ed-box" data-ed-box></div>
+            <p class="hint">Changes stay with this template. Switch templates and back, and they are still here.</p>
+          </section>
         </div>
         <div class="panel" data-panel="stickers">
           <header class="panel-head"><h2>Stickers</h2><p>Seals, labels, icons and your own pictures. Drag them anywhere on the page.</p></header>

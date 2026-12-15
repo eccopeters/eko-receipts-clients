@@ -6,6 +6,7 @@ import { toPng, getFontEmbedCSS } from 'html-to-image';
 import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
 import { initStickerEditor } from './sticker-editor.js';
+import { initCustomise } from './customise.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
 import { paginate } from './pages.js';
@@ -39,7 +40,7 @@ const status = (msg, ms = 5000) => {
 };
 
 // ---------- side panel tabs (the icon rail) ----------
-const TABS = ['details', 'design', 'stickers', 'brand', 'business'];
+const TABS = ['details', 'design', 'edit', 'stickers', 'brand', 'business'];
 const KEY_TAB = 'eko-studio-tab';
 function setTab(tab, { focus = false } = {}) {
   if (!TABS.includes(tab)) tab = 'details';
@@ -70,7 +71,7 @@ function blankDoc(type) {
     paidNow: '', paidBefore: '', method: 'Bank transfer', reference: '',
     noteShow: false, noteBadge: '+$25/mo', noteText: 'Server & security updates, from the 3rd month after launch. Billed separately.',
     terms: type === 'invoice' ? 'Work starts once this invoice is settled. Anything outside this scope is quoted separately.' : 'Thank you for your payment.',
-    stickers: [],
+    stickers: [], edits: [],
   };
 }
 
@@ -84,6 +85,7 @@ function fromServer(d) {
     discount: blankIfZero(d.discount), taxRate: blankIfZero(d.taxRate),
     paidNow: blankIfZero(d.paidNow), paidBefore: blankIfZero(d.paidBefore),
     stickers: Array.isArray(d.stickers) ? d.stickers.map((x) => ({ ...x })) : [],
+    edits: Array.isArray(d.edits) ? d.edits.map((x) => ({ ...x })) : [],
   };
 }
 
@@ -96,13 +98,16 @@ function toServer(d) {
     items: d.items.map((it) => ({ desc: it.desc, qty: num(it.qty), rate: num(it.rate) })),
     discount: num(d.discount), taxRate: num(d.taxRate), paidNow: num(d.paidNow), paidBefore: num(d.paidBefore),
     method: d.method, reference: d.reference, noteShow: !!d.noteShow, noteBadge: d.noteBadge, noteText: d.noteText, terms: d.terms,
-    stickers: (d.stickers || []).map(({ kind, x, y, size, rot, color, text, src }) => ({ kind, x: num(x), y: num(y), size: num(size), rot: num(rot), color: color || '', text: text || '', ...(kind === 'image' ? { src } : {}) })),
+    stickers: (d.stickers || []).map(({ kind, x, y, size, rot, color, text, src, font, fs, bold, italic, align, bg }) => ({ kind, x: num(x), y: num(y), size: num(size), rot: num(rot), color: color || '', text: text || '',
+      ...(kind === 'image' ? { src } : {}), ...(kind === 'textbox' ? { font: font || 'body', fs: num(fs) || 22, bold: !!bold, italic: !!italic, align: align || 'left', bg: bg || '' } : {}) })),
+    edits: (d.edits || []).map((e) => ({ ...e })),
   };
 }
 
 let doc = loadDraft() || blankDoc('invoice');
 if (!Array.isArray(doc.items) || !doc.items.length) doc.items = [{ desc: '', qty: 1, rate: '' }];
 if (!Array.isArray(doc.stickers)) doc.stickers = [];
+if (!Array.isArray(doc.edits)) doc.edits = [];
 
 async function fillNumber() {
   if (doc.number) return;
@@ -117,7 +122,7 @@ async function fillNumber() {
 // ---------- preview ----------
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
 // Set up once the form exists (below); renderPreview() checks for it.
-let stickerEd = null;
+let stickerEd = null, customEd = null;
 docEl.classList.add('studio-doc'); // stickers can be grabbed here, not on the share page
 // Free plan: new documents, and saved ones made on Free, carry the watermark.
 // Their PDFs and PNGs are made by the server so the watermark is part of the picture.
@@ -126,9 +131,11 @@ function renderPreview() {
   const c = calc(doc);
   const opts = { watermark: marked() };
   document.body.classList.toggle('wm-lock', marked());
+  opts.tagEdits = true; // each part of the design knows its place, for Customise
   docEl.innerHTML = doc.layout === 'a4' ? renderA4(doc, c, biz, opts) : renderSlip(doc, c, biz, opts);
   if (doc.layout === 'a4') paginate(docEl); // a long list tightens, then goes onto more pages
   if (stickerEd) stickerEd.decorate();
+  if (customEd) customEd.decorate();
   fitPreview();
   renderTotals(c);
   const stampEl = document.querySelector('input[name="stampText"]'); if (stampEl) stampEl.placeholder = autoStamp(doc, c);
@@ -165,7 +172,17 @@ function renderTotals(c) {
 
 // ---------- form ----------
 const form = $('#form');
-stickerEd = initStickerEditor({ panel: $('#stk-panel'), docEl, getDoc: () => doc, getBiz: () => biz, changed, status });
+stickerEd = initStickerEditor({ panel: $('#stk-panel'), docEl, getDoc: () => doc, getBiz: () => biz, changed, status, onSelect: (i) => { if (i !== -1 && customEd) customEd.deselect(); } });
+customEd = initCustomise({ panel: $('#ed-panel'), docEl, getDoc: () => doc, getBiz: () => biz, changed, status, goToField, stickers: stickerEd });
+// Customise points at the form field a part's words come from.
+function goToField(f) {
+  let el = null;
+  if (f.startsWith('biz:')) { setTab('business'); el = form.elements['b_' + f.slice(4)]; }
+  else if (f.startsWith('item:')) { setTab('details'); el = document.querySelector(`.item-row[data-i="${+f.slice(5)}"] .desc`); }
+  else if (f === 'stampText') { setTab('design'); el = form.elements.stampText; }
+  else { setTab('details'); el = f === 'details' ? null : form.elements[f]; }
+  if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+}
 const FIELDS = ['stampText', 'number', 'date', 'dueDate', 'due', 'currency', 'clientName', 'forLine', 'invoiceRef', 'discount', 'taxRate', 'paidNow', 'paidBefore', 'method', 'reference', 'noteBadge', 'noteText', 'terms'];
 const BIZ_FIELDS = ['name', 'owner', 'title', 'phone', 'bank', 'acctName', 'acctNo', 'docPrefix', 'payLink'];
 
@@ -195,6 +212,7 @@ function brandChanged() {
   fillBrand();
   renderPreview();
   if (stickerEd) stickerEd.refresh();
+  if (customEd) customEd.refresh();
   brandFonts().then(() => renderPreview());
   queueBizSave();
 }
@@ -487,6 +505,7 @@ function fillForm() {
   applyVisibility();
   renderPreview();
   if (stickerEd) stickerEd.refresh();
+  if (customEd) customEd.refresh();
   setSaveState(doc.id ? 'saved' : 'new');
 }
 // Templates on offer: the plain look, the full designs, and seasonal ones while their
@@ -565,9 +584,11 @@ function changed() {
 }
 
 // ---------- auto-save ----------
-// A document that has been saved once saves itself a moment after each change. A new one
-// waits for the first Save (it counts towards the plan), and is kept in this browser until then.
-const AUTO_DELAY = 1200;
+// A document saves itself a moment after each change. A new one does too, once it has
+// something worth keeping (a client or an item): saving it the first time counts towards the
+// plan, so trying looks on a blank page doesn't. Until then it is kept in this browser.
+const AUTO_DELAY = 1200, NEW_DELAY = 2500;
+const worthSaving = (d) => !!(d.clientName || '').trim() || d.items.some((it) => (it.desc || '').trim());
 let autoTimer = null, autoDoc = null, autoBusy = false, autoAgain = false;
 function setSaveState(state, msg = '') {
   const el = $('#save-state'); if (!el) return;
@@ -575,20 +596,30 @@ function setSaveState(state, msg = '') {
   el.textContent = text; el.dataset.state = state; el.title = state === 'error' ? msg : state === 'saved' ? 'Changes save themselves as you work.' : '';
 }
 function queueAutoSave() {
-  if (!doc.id) { setSaveState('new'); return; }
+  if (autoTimer && autoDoc && autoDoc !== doc) runAutoSave(); // another document's change is still waiting
+  if (!doc.id && doc.noAutoCreate) { setSaveState('error', doc.noAutoCreate); return; }
+  if (!doc.id && !worthSaving(doc)) { setSaveState('new'); return; }
   autoDoc = doc;
   setSaveState('dirty');
   clearTimeout(autoTimer);
-  autoTimer = setTimeout(runAutoSave, AUTO_DELAY);
+  autoTimer = setTimeout(runAutoSave, doc.id ? AUTO_DELAY : NEW_DELAY);
 }
 async function runAutoSave() {
   clearTimeout(autoTimer); autoTimer = null;
-  const d = autoDoc; if (!d || !d.id) return;
+  const d = autoDoc; if (!d) return;
   if (autoBusy || saving) { autoAgain = true; return; }
+  if (!d.id && (!worthSaving(d) || d.noAutoCreate)) return;
   autoBusy = true; setSaveState('saving');
   const body = toServer(d);
+  const creating = !d.id;
   try {
-    const saved = await api.updateDocument(d.id, body);
+    const saved = creating ? await api.createDocument(body) : await api.updateDocument(d.id, body);
+    if (creating) {
+      // Keep editing the same object: the person may still be typing.
+      d.id = saved.id; d.watermark = saved.watermark;
+      if (d === doc) { saveDraft(); renderPreview(); status(`Saved as ${saved.number}. Changes now save themselves.`); }
+      refreshPlan(); refreshClients();
+    }
     if (!d.number && saved.number) { d.number = saved.number; if (d === doc) form.elements.number.value = saved.number; }
     const lost = [];
     if (body.template && !('template' in saved)) lost.push('the template');
@@ -597,7 +628,11 @@ async function runAutoSave() {
     else if (!autoTimer) setSaveState(d === doc ? 'saved' : (doc.id ? 'dirty' : 'new'));
     if (!drawer.hidden) refreshSaved();
   } catch (e) {
-    setSaveState('error', e.message);
+    // A new document that can't be made (monthly limit, number taken) waits for the Save button,
+    // which explains what to do, rather than trying again on every key press.
+    const why = creating && e.status === 402 ? 'monthly limit reached. Press Save to see your options' : e.message;
+    if (creating) d.noAutoCreate = why;
+    setSaveState('error', why);
   } finally {
     autoBusy = false;
     if (autoAgain) { autoAgain = false; runAutoSave(); }
@@ -711,6 +746,8 @@ let saving = false;
 async function saveDoc() {
   if (saving) return false;
   saving = true;
+  // An automatic save may be making this document right now: wait, so it isn't made twice.
+  while (autoBusy) await new Promise((r) => setTimeout(r, 100));
   clearTimeout(autoTimer); autoTimer = null; autoAgain = false;
   setSaveState('saving');
   try {
@@ -764,6 +801,7 @@ async function receiptFromInvoice() {
     items: inv.items.map((it) => ({ ...it })), discount: inv.discount, taxRate: inv.taxRate,
     noteShow: inv.noteShow, noteBadge: inv.noteBadge, noteText: inv.noteText,
     stickers: (inv.stickers || []).map((x) => ({ ...x })),
+    edits: (inv.edits || []).map((x) => ({ ...x })),
   });
   try {
     const earlier = await api.listDocuments({ type: 'receipt', invoice_ref: inv.number });
@@ -781,7 +819,7 @@ async function receiptFromInvoice() {
 }
 
 function duplicate() {
-  doc = { ...doc, id: null, number: '', items: doc.items.map((it) => ({ ...it })), stickers: (doc.stickers || []).map((x) => ({ ...x })) };
+  doc = { ...doc, id: null, number: '', items: doc.items.map((it) => ({ ...it })), stickers: (doc.stickers || []).map((x) => ({ ...x })), edits: (doc.edits || []).map((x) => ({ ...x })) };
   saveDraft(); fillForm(); fillNumber();
   status('Copied. Save it to keep the copy.');
 }
@@ -817,6 +855,7 @@ async function serverDownload(format) {
 
 async function downloadPdf() {
   if (stickerEd) stickerEd.deselect();
+  if (customEd) customEd.deselect();
   if (!plan) await refreshPlan();
   if (marked()) return serverDownload('pdf');
   if (!(await fontsReadyForExport())) return;
@@ -832,6 +871,7 @@ async function downloadPdf() {
 
 async function downloadPng() {
   if (stickerEd) stickerEd.deselect();
+  if (customEd) customEd.deselect();
   if (!plan) await refreshPlan();
   if (marked()) return serverDownload('png');
   status('Preparing image…');
@@ -969,6 +1009,7 @@ async function sharePdf(btn) {
 // The WhatsApp button in the top bar: save, make the link, open WhatsApp with the message ready.
 async function sendWhatsApp() {
   if (stickerEd) stickerEd.deselect();
+  if (customEd) customEd.deselect();
   const win = window.open('', '_blank'); // opened during the tap, so it isn't blocked as a pop-up
   const fail = (msg) => { if (win) win.close(); if (msg) status(msg); };
   if (!(await saveDoc())) return fail();

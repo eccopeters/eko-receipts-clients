@@ -11,6 +11,7 @@
   font-family: var(--font-hand); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; box-shadow: 0 6px 10px -4px rgba(0, 0, 0, .3);
   background-image: linear-gradient(225deg, rgba(0, 0, 0, .1) 0 9%, transparent 9.2%) !important; }
 .doc .stk-text { font-family: var(--font-hand); font-weight: 700; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.doc .stk-textbox { line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; }
 .doc .stk-tick { display: flex; align-items: center; gap: .5em; font-family: Inter, sans-serif; font-weight: 700; letter-spacing: .08em; line-height: 1.15; overflow-wrap: anywhere; }
 .doc .stk-tick svg { width: 2.4em; height: 2.4em; flex: none; }
 
