@@ -9,6 +9,7 @@ import { calc, fmt } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
 import { paginate } from './pages.js';
 import { brandOf, brandFaces } from './brand.js';
+import { onPhone, fetchAndDeliver } from './save-file.js';
 
 const $ = (s) => document.querySelector(s);
 const docEl = $('#doc'), scaler = $('#scaler'), stage = $('#stage');
@@ -41,8 +42,12 @@ function showPicture() {
   docEl.replaceChildren(img);
   document.body.classList.add('wm-lock');
 }
-function serverDownload(format) {
-  const a = document.createElement('a'); a.href = exportUrl(format); a.download = `${fileBase()}.${format}`; a.click();
+async function serverDownload(format) {
+  status(`Preparing the ${format.toUpperCase()}…`);
+  try {
+    const how = await fetchAndDeliver(exportUrl(format), `${fileBase()}.${format}`);
+    status(how === 'offered' ? '' : `${format.toUpperCase()} downloaded.`);
+  } catch (e) { status('Not downloaded: ' + e.message); }
 }
 function fit() {
   if (picture) return;
@@ -58,7 +63,7 @@ const fileBase = () => `${doc.number || 'document'}${biz.name ? ' ' + biz.name :
 const fontsReady = () => ensureFonts(brandFaces(brandOf(biz)));
 
 async function downloadPdf() {
-  if (picture) return serverDownload('pdf');
+  if (picture || onPhone()) return serverDownload('pdf'); // phones: the server's file, saved through the share sheet
   await fontsReady();
   render(); // pages measured with the fonts in place
   const inner = docEl.firstElementChild;
@@ -71,7 +76,7 @@ async function downloadPdf() {
 }
 
 async function downloadPng() {
-  if (picture) return serverDownload('png');
+  if (picture || onPhone()) return serverDownload('png');
   status('Preparing image…');
   try {
     await fontsReady();
