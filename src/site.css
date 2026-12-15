@@ -141,7 +141,12 @@ section.block.alt { background: #fff; }
 /* =========================================================
    Sign-in page
    ========================================================= */
-body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--cream); }
+body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(100vh, auto); grid-template-rows: minmax(100dvh, auto); grid-auto-rows: 0; background: var(--cream); }
+/* The two halves always share the first row and fill the screen. Anything else in the body
+   (browser extensions add their own boxes) goes below, in a row of no height, instead of
+   squeezing the halves and leaving a cream strip under the dark one. */
+body.auth > .auth-art, body.auth > .auth-main { grid-row: 1; }
+body.auth > :not(.auth-art, .auth-main) { grid-column: 1 / -1; }
 .auth-art {
   position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
   padding: 40px 48px; background: var(--ink); color: var(--cream);
@@ -187,7 +192,8 @@ body.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 860px) {
-  body.auth { grid-template-columns: minmax(0, 1fr); }
+  body.auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  body.auth > .auth-main { grid-row: 2; }
   .auth-art { padding: 22px 24px; min-height: 0; }
   .auth-art .quote, .auth-art .rings { display: none; }
   .auth-main { justify-content: flex-start; padding-top: 40px; }
