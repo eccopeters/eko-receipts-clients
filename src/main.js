@@ -7,6 +7,7 @@ import { api } from './api.js';
 import { ensureFonts } from './fonts.js';
 import { initStickerEditor } from './sticker-editor.js';
 import { initCustomise } from './customise.js';
+import { onPhone, fetchAndDeliver } from './save-file.js';
 import { calc, fmt, num, round2, esc, niceDate } from './calc.js';
 import { renderSlip, renderA4 } from './templates.js';
 import { paginate } from './pages.js';
@@ -838,16 +839,9 @@ async function serverDownload(format) {
   if (!(await saveDoc())) return;
   status(`Preparing the ${format.toUpperCase()}…`);
   try {
-    const res = await fetch(`/api/documents/${doc.id}/export/${format}`, { credentials: 'same-origin' });
-    if (!res.ok) {
-      let msg = `Server error (${res.status}).`;
-      try { msg = (await res.json()).error || msg; } catch { /* not JSON */ }
-      throw new Error(msg);
-    }
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a'); a.href = url; a.download = `${fileBase()}.${format}`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    status(`${format.toUpperCase()} downloaded. Upgrade to Pro to remove the watermark.`);
+    const how = await fetchAndDeliver(`/api/documents/${doc.id}/export/${format}`, `${fileBase()}.${format}`);
+    const wm = marked() ? ' Upgrade to Pro to remove the watermark.' : '';
+    status(how === 'offered' ? `${format.toUpperCase()} ready: tap Save below.${wm}` : `${format.toUpperCase()} downloaded.${wm}`);
   } catch (e) {
     status('Not downloaded: ' + e.message);
   }
@@ -857,7 +851,7 @@ async function downloadPdf() {
   if (stickerEd) stickerEd.deselect();
   if (customEd) customEd.deselect();
   if (!plan) await refreshPlan();
-  if (marked()) return serverDownload('pdf');
+  if (marked() || onPhone()) return serverDownload('pdf'); // phones: the server's file, saved through the share sheet
   if (!(await fontsReadyForExport())) return;
   renderPreview(); // pages measured with the fonts in place
   const inner = docEl.firstElementChild;
@@ -873,7 +867,7 @@ async function downloadPng() {
   if (stickerEd) stickerEd.deselect();
   if (customEd) customEd.deselect();
   if (!plan) await refreshPlan();
-  if (marked()) return serverDownload('png');
+  if (marked() || onPhone()) return serverDownload('png');
   status('Preparing image…');
   try {
     if (!(await fontsReadyForExport())) { status(''); return; }

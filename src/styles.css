@@ -240,6 +240,17 @@ label.btn { flex-direction: row; margin: 0; color: var(--ui-text); font-weight: 
 
 /* ---------- shared document page (/d/<token>) ---------- */
 .share-page .brand { font-weight: 600; min-width: 0; }
+/* The title gives way to the download buttons: a long title is cut short, never the buttons. */
+.share-page .topbar .brand { flex: 1 1 auto; min-width: 0; }
+.share-page #share-from { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-page .topbar-actions { flex: none; }
+@media (max-width: 640px) {
+  /* Phones: the title on its own line, both buttons side by side and full width under it. */
+  .share-page .topbar { flex-wrap: wrap; height: auto; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .share-page .topbar .brand { flex-basis: 100%; font-size: 15px; }
+  .share-page .topbar .topbar-actions { flex: 1 1 100%; margin-left: 0; }
+  .share-page .topbar-actions .btn { flex: 1; min-height: 44px; white-space: nowrap; padding: 0 10px; }
+}
 .share-main { max-width: 900px; margin: 0 auto; padding: 16px; }
 .share-main .status { text-align: center; margin: 0 0 8px; }
 .share-main .status:empty { display: none; }
