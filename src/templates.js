@@ -5,9 +5,11 @@ import { brandOf, docStyle, logoHtml, markHtml, initials } from './brand.js';
 import { themeOf, decorations } from './themes.js';
 import { DESIGNS as BASE_DESIGNS, statusFor } from './designs.js';
 import { TRADE_DESIGNS } from './trades.js';
+import { GADGET_DESIGNS } from './gadgets.js';
 
-const DESIGNS = { ...BASE_DESIGNS, ...TRADE_DESIGNS };
+const DESIGNS = { ...BASE_DESIGNS, ...TRADE_DESIGNS, ...GADGET_DESIGNS };
 import { stickersHtml } from './stickers.js';
+import { applyEdits } from './edits.js';
 
 // A template may bring its own colour (holly red, sale green); the logo, fonts and name stay.
 const lookOf = (d, biz) => {
@@ -190,6 +192,7 @@ const withStickers = (html, d, biz) => {
 };
 // The customer can hide a design's built-in stamp (the PAID / UNPAID seal and the status sticker).
 const withStampOff = (html, d) => (d.stampHide ? html.replace(/class="doc /, 'class="doc stamp-off ') : html);
-const draw = (own, d, c, biz, opts) => withMark(withStickers(withStampOff((DESIGNS[d.template] || own)(d, c, biz), d), d, biz), opts.watermark);
+// The customer's own changes to the design (Customise) go on before the stickers and the mark.
+const draw = (own, d, c, biz, opts) => withMark(withStickers(applyEdits(withStampOff((DESIGNS[d.template] || own)(d, c, biz), d), d, { tag: !!opts.tagEdits }), d, biz), opts.watermark);
 export const renderSlip = (d, c, biz, opts = {}) => draw(slipHtml, d, c, biz, opts);
 export const renderA4 = (d, c, biz, opts = {}) => draw(a4Html, d, c, biz, opts);

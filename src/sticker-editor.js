@@ -2,7 +2,7 @@
 // preview to move, resize, turn and delete them. Works with a mouse, a pen or a finger.
 import { esc } from './calc.js';
 import { brandOf, docStyle } from './brand.js';
-import { STICKERS, STICKER_COLORS, stickerOf, hasText, stickerArt, imageSrcOk } from './stickers.js';
+import { STICKERS, STICKER_COLORS, TEXTBOX_FONTS, stickerOf, hasText, stickerArt, imageSrcOk } from './stickers.js';
 import { prepareStickerImage } from './bgremove.js';
 
 const MAX = 40;
@@ -19,7 +19,7 @@ const round1 = (v) => Math.round(v * 10) / 10;
  * panel: the sticker section of the form; docEl: the preview's #doc; getDoc/getBiz give the
  * current document and business; changed() redraws the preview and keeps the draft.
  */
-export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, status }) {
+export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, status, onSelect = () => {} }) {
   let sel = -1; // index of the selected sticker
   let group = 'icons';
   const list = () => { const d = getDoc(); if (!Array.isArray(d.stickers)) d.stickers = []; return d.stickers; };
@@ -57,8 +57,9 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
       if (l.filter((s) => s.kind === 'image').length >= MAX_PICTURES) { status(`A document can have at most ${MAX_PICTURES} pictures.`); return; }
     }
     const n = l.length % 6;
-    l.push({ kind, x: x ?? 50 + (n - 2.5) * 4, y: y ?? 30 + n * 3, size: k.size, rot: k.group === 'words' ? -6 : 0, color: '', text: k.text || '', ...(kind === 'image' ? { src } : {}) });
-    sel = l.length - 1;
+    l.push({ kind, x: x ?? 50 + (n - 2.5) * 4, y: y ?? 30 + n * 3, size: k.size, rot: k.group === 'words' && kind !== 'textbox' ? -6 : 0, color: '', text: k.text || '',
+      ...(kind === 'image' ? { src } : {}), ...(kind === 'textbox' ? { font: 'body', fs: 24, bold: false, italic: false, align: 'left', bg: '' } : {}) });
+    sel = l.length - 1; onSelect(sel);
     changed(); renderEdit();
     // On a phone the preview is below the form: bring the new sticker into view to drag it.
     const el = docEl.querySelector(`[data-stk="${sel}"]`);
@@ -69,23 +70,43 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
   }
 
   // ---------- the selected sticker's settings ----------
+  // The selected sticker's settings show in every panel with a [data-stk-edit] box
+  // (Stickers, and Customise for text boxes).
+  const boxes = () => [...document.querySelectorAll('[data-stk-edit]')];
+  // A text box's own colour is ink, not the brand's: its first swatch says so.
+  const colorRow = (name, key, value, label, allowNone, ink = false) => `
+      <div class="stk-colors" role="radiogroup" aria-label="${label}">
+        ${allowNone ? `<label class="stk-col is-none" title="None"><input type="radio" name="${name}" data-stk-k="${key}" value=""${!value ? ' checked' : ''}><span></span></label>` : ''}
+        ${STICKER_COLORS.filter((c) => !allowNone || c).map((c) => `<label class="stk-col${c === '' && !ink ? ' is-brand' : ''}" title="${c === '' ? (ink ? 'Ink' : 'Brand colour') : c}"><input type="radio" name="${name}" data-stk-k="${key}" value="${c}"${(value || '') === c ? ' checked' : ''}><span style="background:${c || (ink ? '#17120E' : 'var(--brand, #F26A21)')}"></span></label>`).join('')}
+        <label class="stk-col stk-custom" title="Any colour"><input type="color" data-stk-k="${key}" data-custom value="${value || '#F26A21'}"><span aria-hidden="true">+</span></label>
+      </div>`;
   function renderEdit() {
-    const box = panel.querySelector('[data-stk-edit]');
     const s = list()[sel];
-    panel.querySelector('[data-stk-count]').textContent = list().length ? `${list().length} on this document` : '';
-    panel.querySelector('[data-stk-clear]').hidden = !list().length;
-    if (!s) { box.hidden = true; return; }
-    box.hidden = false;
-    const k = stickerOf(s.kind);
-    box.innerHTML = `
-      <div class="stk-edit-head"><b>${esc(k ? k.name : s.kind)}</b><span>Drag it on the preview. Corner handle: size · top handle: turn.</span></div>
-      ${hasText(s.kind) ? `<label>Words<input data-stk-k="text" maxlength="60" value="${esc(s.text)}"></label>` : ''}
-      <div class="stk-colors" role="radiogroup" aria-label="Sticker colour"${s.kind === 'image' ? ' hidden' : ''}>
-        ${STICKER_COLORS.map((c) => `<label class="stk-col${c === '' ? ' is-brand' : ''}" title="${c === '' ? 'Brand colour' : c}"><input type="radio" name="stk-color" value="${c}"${(s.color || '') === c ? ' checked' : ''}><span style="background:${c || 'var(--brand, #F26A21)'}"></span></label>`).join('')}
-        <label class="stk-col stk-custom" title="Any colour"><input type="color" data-stk-k="color" value="${s.color || '#F26A21'}"><span aria-hidden="true">+</span></label>
-      </div>
+    const n = list().length;
+    panel.querySelector('[data-stk-count]').textContent = n ? `${n} on this document` : '';
+    panel.querySelector('[data-stk-clear]').hidden = !n;
+    boxes().forEach((box, bi) => {
+      if (!s) { box.hidden = true; box.innerHTML = ''; return; }
+      box.hidden = false;
+      const k = stickerOf(s.kind), tb = s.kind === 'textbox';
+      box.innerHTML = `
+      <div class="stk-edit-head"><b>${esc(k ? k.name : s.kind)}</b><span>Drag it on the preview. Corner handle: ${tb ? 'width' : 'size'} · top handle: turn.</span></div>
+      ${tb ? `<label>Words<textarea data-stk-k="text" maxlength="400" rows="3">${esc(s.text)}</textarea></label>
+        <div class="grid2">
+          <label>Font<select data-stk-k="font">${Object.entries(TEXTBOX_FONTS).map(([v, f]) => `<option value="${v}"${(s.font || 'body') === v ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
+          <label>Text size<input type="range" data-stk-k="fs" min="8" max="120" value="${Math.round(s.fs || 22)}"></label>
+        </div>
+        <div class="stk-style" role="group" aria-label="Lettering">
+          <button type="button" class="stk-tog" data-stk-tog="bold" aria-pressed="${!!s.bold}" title="Bold"><b>B</b></button>
+          <button type="button" class="stk-tog" data-stk-tog="italic" aria-pressed="${!!s.italic}" title="Italic"><i>I</i></button>
+          ${['left', 'center', 'right'].map((a) => `<button type="button" class="stk-tog" data-stk-align="${a}" aria-pressed="${(s.align || 'left') === a}" title="Align ${a}"><svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="${a === 'left' ? 'M1 1h14M1 6h9M1 11h12' : a === 'center' ? 'M1 1h14M3.5 6h9M2 11h12' : 'M1 1h14M6 6h9M3 11h12'}" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button>`).join('')}
+        </div>
+        <p class="stk-sub">Text colour</p>`
+      : hasText(s.kind) ? `<label>Words<input data-stk-k="text" maxlength="60" value="${esc(s.text)}"></label>` : ''}
+      ${s.kind === 'image' ? '' : colorRow(`stk-color-${bi}`, 'color', s.color, tb ? 'Text colour' : 'Sticker colour', false, tb)}
+      ${tb ? `<p class="stk-sub">Fill behind the words</p>${colorRow(`stk-bg-${bi}`, 'bg', s.bg, 'Fill', true)}` : ''}
       <div class="grid2">
-        <label>Size<input type="range" data-stk-k="size" min="16" max="700" value="${Math.round(s.size)}"></label>
+        <label>${tb ? 'Width' : 'Size'}<input type="range" data-stk-k="size" min="16" max="700" value="${Math.round(s.size)}"></label>
         <label>Turn<input type="range" data-stk-k="rot" min="-180" max="180" value="${Math.round(s.rot)}"></label>
       </div>
       <div class="stk-actions">
@@ -93,8 +114,9 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
         <button type="button" class="btn small" data-stk-act="front">Bring to front</button>
         <button type="button" class="btn small danger" data-stk-act="del">Delete</button>
       </div>`;
+    });
   }
-  function select(i) { sel = i; decorate(); renderEdit(); }
+  function select(i) { sel = i; decorate(); renderEdit(); onSelect(i); }
   function remove(i) { list().splice(i, 1); sel = -1; changed(); renderEdit(); }
 
   panel.addEventListener('click', (e) => {
@@ -108,8 +130,14 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
       if (confirm('Take every sticker off this document?')) { getDoc().stickers = []; sel = -1; changed(); renderEdit(); }
       return;
     }
-    const act = e.target.closest('[data-stk-act]'); if (!act) return;
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-stk-edit]')) return;
     const l = list(), s = l[sel]; if (!s) return;
+    const tog = e.target.closest('[data-stk-tog]'), al = e.target.closest('[data-stk-align]');
+    if (tog) { s[tog.dataset.stkTog] = !s[tog.dataset.stkTog]; changed(); renderEdit(); return; }
+    if (al) { s.align = al.dataset.stkAlign; changed(); renderEdit(); return; }
+    const act = e.target.closest('[data-stk-act]'); if (!act) return;
     if (act.dataset.stkAct === 'del') return remove(sel);
     if (act.dataset.stkAct === 'dup') {
       if (l.length >= MAX) { status(`A document can have at most ${MAX} stickers.`); return; }
@@ -133,18 +161,22 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
     const f = e.target.closest('[data-stk-file]'); if (!f) return;
     upload(f.files[0]); f.value = '';
   });
-  panel.addEventListener('input', (e) => {
-    if (e.target.closest('[data-stk-file]')) return;
+  const onEditInput = (e) => {
+    const box = e.target.closest('[data-stk-edit]'); if (!box) return;
     const s = list()[sel]; if (!s) return;
-    const t = e.target;
-    if (t.name === 'stk-color') s.color = t.value;
-    else if (t.dataset.stkK === 'color') { s.color = t.value.toUpperCase(); panel.querySelectorAll('input[name="stk-color"]').forEach((r) => { r.checked = false; }); }
-    else if (t.dataset.stkK === 'text') s.text = t.value;
-    else if (t.dataset.stkK === 'size') s.size = +t.value;
-    else if (t.dataset.stkK === 'rot') s.rot = +t.value;
+    const t = e.target, k = t.dataset.stkK;
+    if (k === 'color' || k === 'bg') {
+      s[k] = t.dataset.custom != null ? t.value.toUpperCase() : t.value;
+      if (t.dataset.custom != null) box.querySelectorAll(`input[type=radio][data-stk-k="${k}"]`).forEach((r) => { r.checked = false; });
+    } else if (k === 'text' || k === 'font') s[k] = t.value;
+    else if (k === 'size' || k === 'rot' || k === 'fs') s[k] = +t.value;
     else return;
     changed();
-  });
+    // The other panel's copy of these settings follows, without disturbing this one.
+    if (k === 'text') boxes().forEach((b) => { if (b !== box) { const x = b.querySelector('[data-stk-k="text"]'); if (x) x.value = t.value; } });
+  };
+  document.addEventListener('input', onEditInput);
+  document.addEventListener('change', (e) => { if (e.target.matches?.('[data-stk-edit] select')) onEditInput(e); });
   panel.addEventListener('dragstart', (e) => {
     const pick = e.target.closest('.stk-pick'); if (!pick) return;
     e.dataTransfer.setData('text/x-eko-sticker', pick.dataset.lib != null ? 'image:' + pick.dataset.lib : pick.dataset.kind);
@@ -243,6 +275,10 @@ export function initStickerEditor({ panel, docEl, getDoc, getBiz, changed, statu
   return {
     /** Call after every redraw of the preview. */
     decorate,
+    /** Adds a sticker of this kind (a text box from Customise). */
+    add: (kind) => add(kind),
+    /** The selected sticker's index, or -1. */
+    selected: () => sel,
     /** Brand or document changed: redraw the palette and settings. */
     refresh() { if (sel >= list().length) sel = -1; renderPalette(); renderEdit(); },
     /** Drops the selection (before an export, so no handles are drawn). */

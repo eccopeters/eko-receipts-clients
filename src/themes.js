@@ -46,6 +46,13 @@ export const THEMES = [
   { id: 'balloons', name: 'Balloons', design: true, layout: 'slip', trade: true, blurb: 'A card carried by balloons, for birthdays and decorators' },
   { id: 'turntable', name: 'Turntable', design: true, layout: 'a4', trade: true, blurb: 'A record deck and equaliser, for DJs and sound hire' },
   { id: 'banquet', name: 'Banquet', design: true, layout: 'a4', trade: true, blurb: 'A draped hall and a dressed table, for decorators and rentals' },
+  // For gadget sellers (gadgets.js), in the market's own words: "More tools!"
+  { id: 'village', name: 'Gadget village', design: true, layout: 'a4', trade: true, blurb: 'A lit shop sign and phones on the counter, for phone and laptop shops' },
+  { id: 'phonebox', name: 'Phone box', design: true, layout: 'slip', trade: true, blurb: 'The label of a sealed phone box, with a barcode' },
+  { id: 'lockscreen', name: 'Lock screen', design: true, layout: 'slip', trade: true, blurb: 'The total as the clock, items as notifications' },
+  { id: 'circuit', name: 'Circuit board', design: true, layout: 'a4', trade: true, blurb: 'Circuit traces and a chip, for phone and laptop repairers' },
+  { id: 'powerbank', name: 'Power bank', design: true, layout: 'slip', trade: true, blurb: 'A battery that fills as the customer pays, for accessories' },
+  { id: 'showroom', name: 'Showroom', design: true, layout: 'a4', trade: true, blurb: 'Phones, a laptop and earbuds on lit glass shelves' },
   {
     id: 'xmas-snow', name: 'Snowfall', season: 'christmas', blurb: 'Snow and holly in your brand colour',
     greeting: "Season's greetings & a happy new year",

@@ -57,6 +57,7 @@ export const STICKERS = [
   { kind: 'ribbon', group: 'words', name: 'Ribbon', size: 260, text: 'BEST SELLER' },
   { kind: 'tape', group: 'words', name: 'Tape label', size: 190, text: 'HANDMADE' },
   { kind: 'note', group: 'words', name: 'Sticky note', size: 170, text: 'Thanks for shopping with us!' },
+  { kind: 'textbox', group: 'words', name: 'Text box', size: 320, text: 'Your words here' },
   { kind: 'text', group: 'words', name: 'Handwriting', size: 240, text: 'See you soon!' },
   { kind: 'tick', group: 'words', name: 'Tick box', size: 250, text: 'Take all my money' },
   // A picture the customer uploaded; its data: URL is in the sticker's src.
@@ -69,6 +70,14 @@ export const stickerOf = (kind) => STICKERS.find((s) => s.kind === kind);
 export const hasText = (kind) => (stickerOf(kind) || {}).group === 'words';
 
 // Ready-made colours for the picker; '' is the brand colour.
+// The lettering a text box can use: the brand's two fonts, and three plain ones.
+export const TEXTBOX_FONTS = {
+  body: { name: 'Plain', css: 'Inter, system-ui, sans-serif' },
+  head: { name: 'Your heading font', css: 'var(--font-head)' },
+  hand: { name: 'Your handwriting', css: 'var(--font-hand)' },
+  serif: { name: 'Book', css: "Georgia, 'Times New Roman', serif" },
+  mono: { name: 'Typewriter', css: 'ui-monospace, Menlo, Consolas, monospace' },
+};
 export const STICKER_COLORS = ['', INK, '#FFFFFF', '#C8323C', '#E0457B', '#D4A017', '#1E6B3A', '#1F4FD8', '#7A4FD8'];
 
 // Font size that fits a line of n characters into w units.
@@ -121,6 +130,13 @@ function drawWords(s, col, b, name) {
       return `<div class="stk-tape" style="background:${mix(col, '#FFFFFF', 0.62)};color:${INK};font-size:${Math.round(Math.max(10, s.size * 0.075))}px">${esc(up(t))}</div>`;
     case 'note':
       return `<div class="stk-note" style="background:${mix(col, '#FFFFFF', 0.7)};color:${INK};font-size:${Math.round(Math.max(10, s.size * 0.125))}px"><span>${esc(t)}</span></div>`;
+    case 'textbox': {
+      const f = TEXTBOX_FONTS[s.font] || TEXTBOX_FONTS.body;
+      const fs = Math.max(8, Math.min(120, +s.fs || 22));
+      const align = ['center', 'right'].includes(s.align) ? s.align : 'left';
+      const bg = /^#[0-9A-Fa-f]{6}$/.test(s.bg || '') ? `background:${s.bg};padding:.3em .55em;border-radius:.3em;` : '';
+      return `<div class="stk-textbox" style="font-family:${f.css};font-size:${fs}px;font-weight:${s.bold ? 800 : 500};font-style:${s.italic ? 'italic' : 'normal'};text-align:${align};${bg}">${esc(t)}</div>`;
+    }
     case 'text':
       return `<div class="stk-text" style="font-size:${Math.round(Math.max(10, s.size * 0.18))}px">${esc(t)}</div>`;
     case 'tick':
@@ -139,7 +155,7 @@ function onColor(hex) {
 /** The colour a sticker is drawn in: its own, or the brand's (a readable shade for words on paper). */
 export function stickerColor(s, b) {
   if (s.color) return s.color;
-  if (!b) return INK;
+  if (!b || s.kind === 'textbox') return INK;
   return ['seal-round', 'stamp', 'text', 'tick'].includes(s.kind) ? b.colors.stamp : b.colors.brand;
 }
 
