@@ -23,6 +23,8 @@ const ICONS = {
   repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   backup: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 };
 
@@ -42,6 +44,54 @@ document.addEventListener('keydown', (e) => {
   const open = menus();
   if (open.length) { open.forEach((m) => { m.open = false; }); open[0].querySelector('summary').focus(); }
 });
+
+// On phones the rail is a bar along the bottom with room for about five buttons. Items marked
+// data-more move into a "More" sheet there, so nothing hides off the edge of the screen.
+// The sheet holds copies of those items, so their links, tabs and actions work as before.
+function moreSheet(rail) {
+  const extras = [...rail.querySelectorAll('[data-more]')];
+  if (!extras.length) return;
+  rail.insertAdjacentHTML('beforeend', `<button type="button" class="rail-btn rail-more" aria-expanded="false" aria-controls="more-sheet"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>`);
+  const btn = rail.querySelector('.rail-more');
+  const sheet = document.createElement('div');
+  sheet.className = 'more-sheet'; sheet.id = 'more-sheet'; sheet.hidden = true;
+  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'More');
+  sheet.innerHTML = '<div class="more-scrim" data-more-close></div><div class="more-card"><div class="more-head"><strong>More</strong><button type="button" class="more-x" data-more-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="more-grid"></div></div>';
+  const grid = sheet.querySelector('.more-grid');
+  extras.forEach((el) => {
+    const c = el.cloneNode(true);
+    c.removeAttribute('data-more');
+    c.querySelectorAll('[id]').forEach((n) => { n.dataset.mirror = n.id; n.removeAttribute('id'); });
+    grid.append(c);
+  });
+  document.body.append(sheet);
+  // Badges (like the saved count) and the selected tab follow the originals.
+  const sync = () => {
+    grid.querySelectorAll('[data-mirror]').forEach((n) => {
+      const o = document.getElementById(n.dataset.mirror); if (!o) return;
+      if (n.textContent !== o.textContent) n.textContent = o.textContent;
+      if (n.hasAttribute('data-zero') !== o.hasAttribute('data-zero')) n.toggleAttribute('data-zero');
+    });
+    const here = String(extras.some((el) => el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-current') === 'page'));
+    if (btn.getAttribute('aria-pressed') !== here) btn.setAttribute('aria-pressed', here);
+  };
+  // Watch only the originals, never the More button this changes.
+  const watch = new MutationObserver(sync);
+  extras.forEach((el) => watch.observe(el, { subtree: true, attributes: true, childList: true, characterData: true }));
+  sync();
+  const open = (yes) => {
+    sheet.hidden = !yes; btn.setAttribute('aria-expanded', String(yes));
+    if (yes) (grid.querySelector('[aria-pressed="true"]') || grid.firstElementChild)?.focus();
+  };
+  btn.addEventListener('click', () => open(sheet.hidden));
+  sheet.addEventListener('click', (e) => {
+    if (e.target.closest('[data-more-close]')) { open(false); btn.focus(); return; }
+    if (e.target.closest('.more-grid > *')) open(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) { open(false); btn.focus(); } });
+  matchMedia('(max-width: 900px)').addEventListener('change', (m) => { if (!m.matches) open(false); });
+}
+document.querySelectorAll('.rail').forEach(moreSheet);
 
 // The round avatar shows the business's initials; the menu shows its name and the email.
 export function setAccount(name, email) {
