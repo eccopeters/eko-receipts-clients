@@ -1,5 +1,5 @@
 // Sign-in page: posts the email and password, then goes to the studio (or the page in ?next=).
-import { $, nextPage, carryNext, passwordToggles, formUi } from './authform.js';
+import { $, nextPage, carryNext, passwordToggles, formUi, googleSignIn } from './authform.js';
 import { api } from './api.js';
 
 const form = $('#login');
@@ -8,6 +8,7 @@ const password = $('#password');
 const ui = formUi(form, 'Signing in…');
 passwordToggles();
 carryNext();
+googleSignIn(form, api.providers);
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();

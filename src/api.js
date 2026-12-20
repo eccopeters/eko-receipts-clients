@@ -52,6 +52,7 @@ export const api = {
   health: () => request('GET', '/health'),
   me: () => request('GET', '/auth/me'),
   checkSession: () => request('GET', '/auth/me', undefined, { redirectOn401: false }),
+  providers: () => request('GET', '/auth/providers', undefined, { redirectOn401: false }),
   login: (email, password) => request('POST', '/auth/login', { email, password }, { redirectOn401: false }),
   logout: () => request('POST', '/auth/logout', undefined, { redirectOn401: false }),
   signup: (data) => request('POST', '/auth/signup', data, { redirectOn401: false }),
