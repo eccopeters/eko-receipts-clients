@@ -72,3 +72,36 @@ export function showPanel(id) {
   const h = document.querySelector(`#${id} h1`);
   if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
 }
+
+const GOOGLE_ERRORS = {
+  google: 'Signing in with Google didn\'t work. Please try again.',
+  google_cancelled: 'Google sign-in was cancelled.',
+  google_expired: 'That Google sign-in timed out or was opened in another browser. Please try again.',
+  google_unverified: 'That Google account\'s email isn\'t confirmed, so we can\'t use it. Use your email and a password instead.',
+  google_off: 'Signing in with Google isn\'t available right now. Use your email and a password.',
+  too_many: 'Too many new accounts from your network. Try again in an hour.',
+};
+
+/**
+ * "Continue with Google": shown once the server says it's on. Keeps ?next= so invites and
+ * other links still land in the right place, and shows the reason when Google sends the
+ * person back with an error.
+ */
+export function googleSignIn(form, getProviders) {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('error');
+  if (code && GOOGLE_ERRORS[code]) {
+    const el = form.querySelector('.form-error');
+    el.textContent = GOOGLE_ERRORS[code];
+    el.hidden = false;
+    params.delete('error');
+    history.replaceState(null, '', location.pathname + (params.toString() ? `?${params}` : ''));
+  }
+  const box = document.getElementById('oauth');
+  const btn = document.getElementById('google-btn');
+  if (!box || !btn) return;
+  if (params.get('next')) btn.href = `/api/auth/google?next=${encodeURIComponent(nextPage())}`;
+  btn.addEventListener('click', () => btn.classList.add('busy'));
+  addEventListener('pageshow', () => btn.classList.remove('busy')); // back from Google
+  getProviders().then((p) => { box.hidden = !p?.google; }).catch(() => {});
+}

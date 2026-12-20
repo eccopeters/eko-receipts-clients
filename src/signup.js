@@ -1,5 +1,5 @@
 // Sign-up page: creates the account and its business, then opens the setup wizard.
-import { $, nextPage, carryNext, passwordToggles, formUi } from './authform.js';
+import { $, nextPage, carryNext, passwordToggles, formUi, googleSignIn } from './authform.js';
 import { api } from './api.js';
 
 const form = $('#signup');
@@ -7,6 +7,7 @@ const f = { name: $('#name'), businessName: $('#businessName'), email: $('#email
 const ui = formUi(form, 'Creating your account…');
 passwordToggles();
 carryNext();
+googleSignIn(form, api.providers);
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();

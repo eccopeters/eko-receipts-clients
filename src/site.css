@@ -259,6 +259,18 @@ body.auth > :not(.auth-art, .auth-main) { grid-column: 1 / -1; }
 .big-icon svg { width: 34px; height: 34px; }
 .big-icon.bad { background: var(--stamp); }
 .auth-card .cta + .cta { margin-top: 12px; }
+.google-btn {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 18px;
+  border: 2px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink);
+  font: 700 16px Inter, system-ui, sans-serif; text-decoration: none; transition: background .15s, transform .15s;
+}
+.google-btn:hover { background: #FFF6EE; }
+.google-btn:active { transform: translateY(2px); }
+.google-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.google-btn.busy { opacity: .7; pointer-events: none; }
+.google-btn svg { flex: none; }
+.or { display: flex; align-items: center; gap: 12px; margin: 22px 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px dashed var(--dash); }
 .fine { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
 .auth-card h1[tabindex="-1"]:focus { outline: none; }
 
