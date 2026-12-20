@@ -113,6 +113,33 @@ section.block.alt { background: #fff; }
 @media (max-width: 900px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .features { grid-template-columns: minmax(0, 1fr); } }
 
+/* ---------- the founder's story (home page) ---------- */
+section.block.story { background: var(--ink); color: var(--cream); }
+.story .wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
+.story .eyebrow { color: #FFB27F; }
+.story h2 { margin: 0 0 22px; font-family: Montserrat, sans-serif; font-weight: 900; font-size: clamp(30px, 3.8vw, 46px); line-height: 1.04; letter-spacing: -.03em; color: #fff; }
+.story-copy p { margin: 0 0 16px; max-width: 60ch; font-size: 18px; line-height: 1.6; color: #F3E6D3; }
+.story-copy .story-sign { margin-top: 26px; font: 700 30px/1 Caveat, cursive; color: var(--orange); }
+.story-art { position: relative; min-height: 380px; }
+.story-art small { position: absolute; left: 0; right: 0; bottom: -34px; text-align: center; font: 700 20px/1.1 Caveat, cursive; }
+.plain-doc { position: absolute; left: 0; top: 10px; width: 58%; aspect-ratio: 3 / 4; padding: 22px 20px; background: #fff; border-radius: 4px; transform: rotate(-5deg); opacity: .82; display: flex; flex-direction: column; gap: 12px; }
+.plain-doc .pd-title { font: 400 14px/1 "Times New Roman", serif; color: #555; letter-spacing: .1em; }
+.plain-doc i { display: block; height: 8px; border-radius: 2px; background: #DADADA; }
+.plain-doc i.short { width: 55%; }
+.plain-doc small { color: #C9B79F; }
+.nice-doc { position: absolute; right: 0; top: 60px; width: 60%; padding: 20px 18px 24px; background: var(--cream); color: var(--ink); border-top: 10px solid var(--orange); border-radius: 6px; transform: rotate(4deg); box-shadow: 10px 12px 0 rgba(0, 0, 0, .28); display: flex; flex-direction: column; gap: 8px; }
+.nice-doc .nd-top { font: 900 13px/1 Montserrat, sans-serif; letter-spacing: .14em; color: var(--orange-deep); }
+.nice-doc b { font: 900 clamp(26px, 3vw, 34px)/1 Montserrat, sans-serif; letter-spacing: -.02em; }
+.nice-doc .nd-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding-top: 6px; border-top: 1px dashed var(--dash); }
+.nice-doc .nd-stamp { align-self: flex-end; margin-top: 4px; padding: 2px 10px; border: 3px solid var(--stamp); border-radius: 6px; color: var(--stamp); font: 900 16px/1.2 Montserrat, sans-serif; transform: rotate(-10deg); }
+.nice-doc small { color: #FFB27F; top: -40px; bottom: auto; }
+@media (max-width: 860px) {
+  .story .wrap { grid-template-columns: minmax(0, 1fr); }
+  .story-art { min-height: 340px; max-width: 460px; width: 100%; margin: 24px auto 40px; }
+  .story-art small { font-size: 17px; white-space: nowrap; }
+  .nice-doc small { left: auto; right: 0; }
+}
+
 /* ---------- designs gallery (home page) ---------- */
 .trade-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: -24px 0 26px; }
 .trade-tabs button { min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: 700 15px/1 Montserrat, sans-serif; cursor: pointer; }
